@@ -194,7 +194,7 @@ kbd { display: inline-block; min-width: 22px; text-align: center; padding: 3px 6
 .leader-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .leader-rank { color: var(--muted); font-weight: 700; width: 22px; text-align: right; flex-shrink: 0; }
 .leader-name { flex-grow: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.leader-name-sub { color: var(--muted); font-size: 12px; }
+.leader-name-sub { color: inherit; font-size: 12px; }
 .leader-score { color: var(--accent); font-weight: 800; }
 .leader-date { font-size: 10px; color: var(--muted); flex-shrink: 0; }
 .nickname-box { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
