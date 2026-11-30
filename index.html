@@ -13,423 +13,386 @@
 <body>
 
 <div id="scanlines"></div>
-<div class="crt-roll"></div>
-<div class="crt-lens"></div>
+<div id="crt-roll"></div>
+<div id="crt-lens"></div>
 <div class="toasts" id="toasts"></div>
+<button class="sound-btn" id="sound-btn">♪ ЗВУК ВКЛ</button>
 
-<!-- ================= MAIN MENU ================= -->
-<div class="menu-overlay" id="main-menu">
-  <div class="menu-stage">
-    <h1 class="menu-logo">TTRIZZ</h1>
-
-    <div class="win menu-shell">
-      <div class="win-header">
-        <button class="head-cursor" id="easter-egg-trigger" aria-label="курсор"></button>
-        <svg class="dither" viewBox="0 0 140 46" preserveAspectRatio="none" aria-hidden="true">
-          <pattern id="d1" width="4" height="4" patternUnits="userSpaceOnUse">
-            <rect width="2" height="2" fill="rgba(0,0,0,.35)"/>
-            <rect x="2" y="2" width="2" height="2" fill="rgba(0,0,0,.35)"/>
-          </pattern>
-          <rect width="140" height="46" fill="url(#d1)"/>
-        </svg>
-        <span class="corner-bl"></span>
+<!-- ================= АККАУНТ ================= -->
+<div class="screen" id="auth-screen">
+  <div class="stage" id="auth-stage">
+    <h1 class="logo">TTRIZZ</h1>
+    <div class="win w-auth">
+      <div class="win-head">
+        <span class="cursor static"></span>
+        <span class="win-title" id="auth-title">ВХОД</span>
+        <span class="corner"></span>
       </div>
-      <div class="menu-simple">
-        <div class="nickname-box">
-          <label>ТВОЙ НИК</label>
-          <input class="px-input" id="menu-nick" maxlength="14" placeholder="ИГРОК" value="ИГРОК">
+      <div class="win-body">
+        <div class="tabs" id="auth-tabs">
+          <button class="tab active" id="auth-tab-login">ВХОД</button>
+          <button class="tab" id="auth-tab-reg">РЕГИСТРАЦИЯ</button>
         </div>
-        <button class="pbtn big wide" id="btn-play">▶ ОДИНОЧНАЯ ИГРА</button>
-        <button class="pbtn big wide alt" id="btn-multiplayer">◆ МУЛЬТИПЛЕЕР</button>
-        <div class="menu-tools">
-          <button class="tool-btn" id="btn-leaders">
-            <svg class="pxi" width="26" height="26" viewBox="0 0 24 24"><path d="M5 21V9h4v12H5zm5 0V3h4v18h-4zm5 0v-8h4v8h-4z" fill="currentColor"/></svg>
-            <span>ЛИДЕРЫ</span>
-          </button>
-          <button class="tool-btn" id="btn-settings">
-            <svg class="pxi" width="26" height="26" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94 0 .31.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" fill="currentColor"/></svg>
-            <span>НАСТРОЙКИ</span>
-          </button>
+
+        <div class="form" id="auth-form-login">
+          <div><label class="lbl">НИК</label><input class="inp" id="au-login" maxlength="16" placeholder="ТВОЙ НИК" autocomplete="username"></div>
+          <div><label class="lbl">ПАРОЛЬ</label><input class="inp" id="au-pass" type="password" maxlength="64" placeholder="••••••" autocomplete="current-password"></div>
+          <button class="btn big wide" id="auth-do-login">▶ ВОЙТИ</button>
         </div>
-        <div id="credits-panel" class="hidden credits">
-          РАЗРАБ: <b>NEDYRA</b><br>
-          ТЕСТЕР: <b>MOKROTA</b><br>
-          <span id="heart-trigger" class="heart" title="♥">♥</span>
+
+        <div class="form hidden" id="auth-form-reg">
+          <div><label class="lbl">НИК</label><input class="inp" id="au-reg-login" maxlength="16" placeholder="3-16 СИМВОЛОВ" autocomplete="username"></div>
+          <div><label class="lbl">ПАРОЛЬ</label><input class="inp" id="au-reg-pass" type="password" maxlength="64" placeholder="МИН. 4 СИМВОЛА" autocomplete="new-password"></div>
+          <div><label class="lbl">ПОВТОР ПАРОЛЯ</label><input class="inp" id="au-reg-pass2" type="password" maxlength="64" placeholder="ЕЩЁ РАЗ" autocomplete="new-password"></div>
+          <button class="btn big wide alt" id="auth-do-reg">◆ ЗАРЕГИСТРИРОВАТЬСЯ</button>
         </div>
-        <div id="final-credit" class="hidden credits final">Дарюша❤</div>
+
+        <div class="form hidden" id="auth-form-admin">
+          <div class="note">ADM1N ЕЩЁ БЕЗ ПАРОЛЯ.<br>ЗАДАЙ ЕГО СЕЙЧАС — ЭТО ТВОЙ АККАУНТ.</div>
+          <div><label class="lbl">НОВЫЙ ПАРОЛЬ</label><input class="inp" id="au-adm-pass" type="password" maxlength="64" placeholder="МИН. 4 СИМВОЛА"></div>
+          <div><label class="lbl">ПОВТОР ПАРОЛЯ</label><input class="inp" id="au-adm-pass2" type="password" maxlength="64" placeholder="ЕЩЁ РАЗ"></div>
+          <button class="btn big wide" id="auth-do-admin">★ УСТАНОВИТЬ И ВОЙТИ</button>
+          <button class="btn2 wide" id="auth-admin-back">НАЗАД</button>
+        </div>
+
+        <div class="status" id="auth-status"></div>
+        <div class="or">ИЛИ</div>
+        <button class="btn2 wide" id="auth-guest">▶ ИГРАТЬ БЕЗ АККАУНТА</button>
+        <div class="hint" style="margin-top:0">БЕЗ АККАУНТА РЕЗУЛЬТАТЫ В БАЗУ НЕ ПИШУТСЯ.</div>
+
+        <div class="sqlcard hidden" id="sql-card">
+          <div class="note">ТАБЛИЦА АККАУНТОВ НЕ НАЙДЕНА. ВЫПОЛНИ SQL В SUPABASE:</div>
+          <pre class="sqlpre" id="sql-pre"></pre>
+          <button class="btn2 wide" id="sql-copy">КОПИРОВАТЬ SQL</button>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ================= GAME ================= -->
-<div class="game-container hidden" id="game-container">
+<!-- ================= МЕНЮ ================= -->
+<div class="screen hidden" id="main-menu">
+  <div class="stage" id="menu-stage">
+    <h1 class="logo">TTRIZZ</h1>
+    <div class="win w-menu">
+      <div class="win-head">
+        <button class="cursor" id="easter-egg-trigger" aria-label="курсор"></button>
+        <span class="corner"></span>
+      </div>
+      <div class="win-body">
+        <div class="chip">
+          <div class="avatar" id="acc-avatar">?</div>
+          <div class="chip-info">
+            <span class="chip-nick" id="acc-nick">ГОСТЬ</span>
+            <span class="chip-sub" id="acc-login">БЕЗ АККАУНТА</span>
+          </div>
+          <span class="badge guest" id="acc-badge">ГОСТЬ</span>
+          <div class="chip-actions"><button class="btn2 sm" id="btn-account">ВОЙТИ</button></div>
+          <div class="chip-stats" id="acc-stats"></div>
+        </div>
 
-  <div class="leaderboard-panel gpanel" id="lb-panel">
-    <div class="mini-head">ЛИДЕРЫ</div>
-    <div class="lb-tabs">
-      <button class="lb-tab active" id="lb-tab-single">СОЛО</button>
-      <button class="lb-tab" id="lb-tab-coop">КООП</button>
-      <button class="lb-tab" id="lb-tab-battle">1V1</button>
-    </div>
-    <div class="leaderboard-scroll" id="leaderboard-list">
-      <div class="leader-empty">ЗАГРУЗКА...</div>
-    </div>
-    <div class="nickname-box">
-      <label>ТВОЙ НИК</label>
-      <input class="px-input" id="player-nick" maxlength="14" placeholder="ИГРОК" value="ИГРОК">
+        <div class="nickbox" id="guest-nick-box">
+          <label class="lbl">НИК ГОСТЯ</label>
+          <input class="inp" id="menu-nick" maxlength="16" placeholder="ИГРОК" value="ИГРОК">
+        </div>
+
+        <button class="btn big wide" id="btn-play">▶ ОДИНОЧНАЯ ИГРА</button>
+        <button class="btn big wide alt" id="btn-multiplayer">◆ МУЛЬТИПЛЕЕР</button>
+
+        <div class="tools">
+          <button class="tool" id="btn-leaders">
+            <svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 21V9h4v12H5zm5 0V3h4v18h-4zm5 0v-8h4v8h-4z" fill="currentColor"/></svg>
+            <span>ЛИДЕРЫ</span>
+          </button>
+          <button class="tool" id="btn-settings">
+            <svg width="24" height="24" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94 0 .31.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" fill="currentColor"/></svg>
+            <span>НАСТРОЙКИ</span>
+          </button>
+        </div>
+
+        <div class="credits hidden" id="credits-panel">РАЗРАБ: <b>NEDYRA</b><br>ТЕСТЕР: <b>MOKROTA</b><br><span class="heart" id="heart-trigger">♥</span></div>
+        <div class="credits final hidden" id="final-credit">Дарюша❤</div>
+      </div>
     </div>
   </div>
+</div>
 
-  <div class="game-center" id="game-center">
-    <div class="mode-chip" id="mode-chip">
-      <span class="dot local" id="mode-dot"></span>
-      <span id="mode-text">ОДИНОЧНАЯ ИГРА</span>
-      <span class="mode-room hidden" id="mode-room"></span>
+<!-- ================= ИГРА ================= -->
+<div class="game hidden" id="game-container">
+  <div class="panel lb" id="lb-panel">
+    <div class="phead">ЛИДЕРЫ</div>
+    <div class="tabs sm">
+      <button class="tab active" id="lb-tab-single">СОЛО</button>
+      <button class="tab" id="lb-tab-coop">КООП</button>
+      <button class="tab" id="lb-tab-battle">1V1</button>
+    </div>
+    <div class="lb-list" id="leaderboard-list"><div class="empty">ЗАГРУЗКА...</div></div>
+    <div class="nickbox"><label class="lbl" id="side-nick-label">ТВОЙ НИК</label><input class="inp sm" id="player-nick" maxlength="16" value="ИГРОК"></div>
+  </div>
+
+  <div class="center" id="game-center">
+    <div class="mode" id="mode-chip">
+      <span class="dot local" id="mode-dot"></span><span id="mode-text">ОДИНОЧНАЯ ИГРА</span>
+      <span class="room hidden" id="mode-room"></span>
     </div>
 
-    <div class="battle-hud hidden" id="battle-hud">
-      <div class="bh-side p1" id="bh-side-0">
-        <div class="bh-name" id="bh-name-0">ИГРОК 1</div>
-        <div class="bh-score" id="bh-score-0">0</div>
-      </div>
+    <div class="bhud hidden" id="battle-hud">
+      <div class="bh p1" id="bh-side-0"><span class="bh-name" id="bh-name-0">ИГРОК 1</span><span class="bh-score" id="bh-score-0">0</span></div>
       <div class="bh-timer" id="bh-timer">2:00</div>
-      <div class="bh-side p2" id="bh-side-1">
-        <div class="bh-name" id="bh-name-1">ИГРОК 2</div>
-        <div class="bh-score" id="bh-score-1">0</div>
-      </div>
+      <div class="bh p2" id="bh-side-1"><span class="bh-name" id="bh-name-1">ИГРОК 2</span><span class="bh-score" id="bh-score-1">0</span></div>
     </div>
 
-    <div class="boss-bar hidden" id="boss-hud">
-      <div class="boss-name">BOSS</div>
-      <div class="battery boss-batt">
-        <div class="battery-track"><div class="battery-fill pink" id="boss-hud-fill" style="width:100%"></div></div>
-      </div>
-      <div class="boss-bar-text" id="boss-hud-text">400/400</div>
+    <div class="bossbar hidden" id="boss-hud">
+      <span class="boss-name">BOSS</span>
+      <div class="batt boss"><div class="batt-track"><div class="batt-fill pink" id="boss-hud-fill" style="width:100%"></div></div></div>
+      <span class="boss-hp" id="boss-hud-text">400/400</span>
     </div>
 
-    <div class="game-area" id="game-area">
-      <canvas id="board" width="300" height="600"></canvas>
+    <div class="board-wrap" id="game-area"><canvas id="board" width="300" height="600"></canvas></div>
+
+    <div class="pad hidden" id="mobile-controls">
+      <button class="pbtn2 p-l" id="mob-left">◀</button>
+      <button class="pbtn2 p-rot" id="mob-rotate">↻</button>
+      <button class="pbtn2 p-r" id="mob-right">▶</button>
+      <button class="pbtn2 p-down" id="mob-down">▼</button>
+      <button class="pbtn2 p-drop fill" id="mob-drop">ПОСТАВИТЬ</button>
     </div>
 
-    <div class="mobile-controls touch-only" id="mobile-controls">
-      <button class="mob-btn" id="mob-left">◀</button>
-      <button class="mob-btn" id="mob-rotate">↻</button>
-      <button class="mob-btn" id="mob-right">▶</button>
-      <button class="mob-btn wide" id="mob-down">▼</button>
-      <button class="mob-btn wide accent" id="mob-drop">СБРОС</button>
-    </div>
-    <div class="mp-pads">
-      <div class="mp-pad gpanel touch-only" id="mp-pad-1">
-        <div class="mini-head">ИГРОК 1</div>
-        <div class="mp-pad-grid">
-          <button class="mob-btn" id="m1-left">◀</button>
-          <button class="mob-btn" id="m1-rotate">↻</button>
-          <button class="mob-btn" id="m1-right">▶</button>
-          <button class="mob-btn wide" id="m1-down">▼</button>
-          <button class="mob-btn wide accent" id="m1-drop">СБРОС</button>
+    <div class="pads hidden" id="mp-pads">
+      <div class="panel mp-pad hidden" id="mp-pad-1">
+        <div class="phead">ИГРОК 1</div>
+        <div class="pad">
+          <button class="pbtn2 p-l" id="m1-left">◀</button>
+          <button class="pbtn2 p-rot" id="m1-rotate">↻</button>
+          <button class="pbtn2 p-r" id="m1-right">▶</button>
+          <button class="pbtn2 p-down" id="m1-down">▼</button>
+          <button class="pbtn2 p-drop fill" id="m1-drop">ПОСТАВИТЬ</button>
         </div>
       </div>
-      <div class="mp-pad gpanel touch-only" id="mp-pad-2">
-        <div class="mini-head p2head">ИГРОК 2</div>
-        <div class="mp-pad-grid">
-          <button class="mob-btn" id="m2-left">◀</button>
-          <button class="mob-btn" id="m2-rotate">↻</button>
-          <button class="mob-btn" id="m2-right">▶</button>
-          <button class="mob-btn wide" id="m2-down">▼</button>
-          <button class="mob-btn wide accent2" id="m2-drop">СБРОС</button>
+      <div class="panel mp-pad hidden" id="mp-pad-2">
+        <div class="phead p2">ИГРОК 2</div>
+        <div class="pad">
+          <button class="pbtn2 p-l" id="m2-left">◀</button>
+          <button class="pbtn2 p-rot" id="m2-rotate">↻</button>
+          <button class="pbtn2 p-r" id="m2-right">▶</button>
+          <button class="pbtn2 p-down" id="m2-down">▼</button>
+          <button class="pbtn2 p-drop fill2" id="m2-drop">ПОСТАВИТЬ</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="sidebar" id="side-panel">
-    <div class="gpanel">
-      <div class="mini-head" id="next-title-1">NEXT</div>
+  <div class="side" id="side-panel">
+    <div class="panel">
+      <div class="phead" id="next-title-1">NEXT</div>
       <canvas id="next" width="120" height="120"></canvas>
-      <div id="next-block-2" class="hidden">
-        <div class="mini-head p2head" id="next-title-2">ИГРОК 2</div>
+      <div class="hidden" id="next-block-2">
+        <div class="phead p2" id="next-title-2">ИГРОК 2</div>
         <canvas id="next2" width="120" height="120"></canvas>
       </div>
     </div>
 
-    <div class="gpanel stats-panel">
-      <div class="stat-row"><span>СЧЁТ</span><b id="score">0</b></div>
-      <div class="stat-row"><span>ЛИНИИ</span><b id="lines">0</b></div>
-      <div class="stat-row"><span>УРОВЕНЬ</span><b id="level">1</b></div>
-      <div class="stat-row"><span>СКОРОСТЬ</span><b class="stat-accent" id="speed">100%</b></div>
-      <div class="charge-wrap" id="charge-wrap">
-        <span class="charge-label">BOSS CHARGE</span>
-        <div class="battery small-batt">
-          <div class="battery-track"><div class="battery-fill" id="charge-fill" style="width:0%"></div></div>
-        </div>
+    <div class="panel stats">
+      <div class="stat"><span>СЧЁТ</span><b id="score">0</b></div>
+      <div class="stat"><span>ЛИНИИ</span><b id="lines">0</b></div>
+      <div class="stat"><span>УРОВЕНЬ</span><b id="level">1</b></div>
+      <div class="stat"><span>СКОРОСТЬ</span><b class="acc" id="speed">100%</b></div>
+      <div id="charge-wrap"><span class="lbl">BOSS CHARGE</span>
+        <div class="batt sm"><div class="batt-track"><div class="batt-fill" id="charge-fill" style="width:0%"></div></div></div>
       </div>
     </div>
 
-    <button class="sbtn wide" id="restart">ЗАНОВО</button>
-    <button class="sbtn wide" id="pause-btn">ПАУЗА</button>
-    <button class="sbtn wide touch-only" id="side-leaders">ЛИДЕРЫ</button>
-    <button class="sbtn wide" id="settings-toggle">НАСТРОЙКИ</button>
-    <button class="sbtn wide" id="menu-btn">В МЕНЮ</button>
-    <button class="sbtn wide hidden" id="mp-exit">ВЫЙТИ ИЗ ЛОББИ</button>
+    <button class="btn2 wide" id="restart">ЗАНОВО</button>
+    <button class="btn2 wide" id="pause-btn">ПАУЗА</button>
+    <button class="btn2 wide touch" id="side-leaders">ЛИДЕРЫ</button>
+    <button class="btn2 wide" id="settings-toggle">НАСТРОЙКИ</button>
+    <button class="btn2 wide" id="menu-btn">В МЕНЮ</button>
+    <button class="btn2 wide hidden" id="mp-exit">ВЫЙТИ ИЗ ЛОББИ</button>
 
-    <div class="controls-hint">
-      P1: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>+<kbd>SPACE</kbd><br>
-      P2: <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd>+<kbd>ENTER</kbd><br>
-      <kbd>P</kbd>/<kbd>ESC</kbd> — ПАУЗА
-    </div>
+    <div class="keys">P1: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>+<kbd>SPACE</kbd><br>P2: <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd>+<kbd>ENTER</kbd><br><kbd>P</kbd>/<kbd>ESC</kbd> — ПАУЗА</div>
 
     <div class="hidden" id="admin-panel">
-      <div class="mini-head admin-head">ADMIN</div>
-      <input class="px-input" id="admin-target-nick" placeholder="ЦЕЛЕВОЙ НИК">
-      <input class="px-input" id="admin-set-score" placeholder="ОЧКИ" type="number">
-      <button class="sbtn wide" id="admin-apply-score">ВЫДАТЬ ОЧКИ</button>
-      <input class="px-input" id="admin-new-nick" placeholder="НОВЫЙ НИК">
-      <button class="sbtn wide" id="admin-apply-nick">СМЕНИТЬ НИК</button>
-      <button class="sbtn wide" id="admin-clear">ОЧИСТИТЬ ПОЛЕ</button>
-      <button class="sbtn wide" id="admin-squares">ФИГУРА 2x5</button>
+      <div class="phead admin">ADMIN</div>
+      <input class="inp sm" id="admin-target-nick" placeholder="ЦЕЛЕВОЙ НИК">
+      <input class="inp sm" id="admin-set-score" placeholder="ОЧКИ" type="number">
+      <button class="btn2 wide" id="admin-apply-score">ВЫДАТЬ ОЧКИ</button>
+      <input class="inp sm" id="admin-new-nick" placeholder="НОВЫЙ НИК">
+      <button class="btn2 wide" id="admin-apply-nick">СМЕНИТЬ НИК</button>
+      <button class="btn2 wide" id="admin-clear">ОЧИСТИТЬ ПОЛЕ</button>
+      <button class="btn2 wide" id="admin-squares">ФИГУРА 2x5</button>
     </div>
   </div>
 </div>
 
-<!-- ================= SETTINGS ================= -->
-<div class="modal-overlay hidden" id="settings-modal">
-  <div class="modal-win win">
-    <div class="win-header">
-      <span class="win-title-text">НАСТРОЙКИ</span>
-      <svg class="dither" viewBox="0 0 140 46" preserveAspectRatio="none" aria-hidden="true">
-        <pattern id="d2" width="4" height="4" patternUnits="userSpaceOnUse">
-          <rect width="2" height="2" fill="rgba(0,0,0,.35)"/>
-          <rect x="2" y="2" width="2" height="2" fill="rgba(0,0,0,.35)"/>
-        </pattern>
-        <rect width="140" height="46" fill="url(#d2)"/>
-      </svg>
-      <button class="head-x" id="settings-close">×</button>
-      <span class="corner-bl"></span>
+<!-- ================= ПРОФИЛЬ ================= -->
+<div class="modal hidden" id="profile-modal">
+  <div class="win w-sm">
+    <div class="win-head"><span class="win-title">ПРОФИЛЬ</span><button class="x" id="profile-close">×</button><span class="corner"></span></div>
+    <div class="win-body scroll">
+      <div class="sec">
+        <h3>АККАУНТ</h3>
+        <div class="chip">
+          <div class="avatar" id="prof-avatar">?</div>
+          <div class="chip-info"><span class="chip-nick" id="prof-nick">—</span><span class="chip-sub" id="prof-login">—</span></div>
+          <span class="badge guest" id="prof-badge">ГОСТЬ</span>
+          <div class="chip-stats" id="prof-stats"></div>
+        </div>
+      </div>
+      <div class="sec" id="prof-pass-section">
+        <h3>СМЕНА ПАРОЛЯ</h3>
+        <input class="inp" id="prof-old" type="password" maxlength="64" placeholder="СТАРЫЙ ПАРОЛЬ">
+        <input class="inp mt8" id="prof-new" type="password" maxlength="64" placeholder="НОВЫЙ ПАРОЛЬ">
+        <input class="inp mt8" id="prof-new2" type="password" maxlength="64" placeholder="ПОВТОР НОВОГО">
+        <button class="btn2 wide mt8" id="prof-save-pass">СМЕНИТЬ ПАРОЛЬ</button>
+      </div>
+      <div class="status" id="prof-status"></div>
+      <button class="btn2 danger wide" id="prof-logout">ВЫЙТИ ИЗ АККАУНТА</button>
     </div>
-    <div class="modal-body">
-      <div class="set-section">
+  </div>
+</div>
+
+<!-- ================= НАСТРОЙКИ ================= -->
+<div class="modal hidden" id="settings-modal">
+  <div class="win">
+    <div class="win-head"><span class="win-title">НАСТРОЙКИ</span><button class="x" id="settings-close">×</button><span class="corner"></span></div>
+    <div class="win-body scroll">
+      <div class="sec">
         <h3>СКОРОСТЬ ИГРЫ</h3>
-        <div class="slider-item">
-          <label>СТАРТ (МС) <span id="val-start">800</span></label>
-          <input type="range" id="set-start-speed" min="300" max="1500" step="50" value="800">
-        </div>
-        <div class="slider-item">
-          <label>УСКОРЕНИЕ (МС/УР.) <span id="val-step">55</span></label>
-          <input type="range" id="set-speed-step" min="10" max="150" step="5" value="55">
-        </div>
-        <div class="slider-item">
-          <label>ПРЕДЕЛ (МС) <span id="val-min">90</span></label>
-          <input type="range" id="set-min-speed" min="40" max="300" step="10" value="90">
-        </div>
+        <div class="slider"><label>СТАРТ (МС) <span id="val-start">800</span></label><input type="range" id="set-start-speed" min="300" max="1500" step="50" value="800"></div>
+        <div class="slider"><label>УСКОРЕНИЕ (МС/УР.) <span id="val-step">55</span></label><input type="range" id="set-speed-step" min="10" max="150" step="5" value="55"></div>
+        <div class="slider"><label>ПРЕДЕЛ (МС) <span id="val-min">90</span></label><input type="range" id="set-min-speed" min="40" max="300" step="10" value="90"></div>
       </div>
-
-      <div class="set-section">
-        <h3>ЦВЕТА ИНТЕРФЕЙСА</h3>
-        <div class="theme-presets" id="theme-presets"></div>
-        <div class="mt" id="ui-colors-panel"></div>
-      </div>
-
-      <div class="set-section">
-        <h3>ЦВЕТА ФИГУР</h3>
-        <div id="colors-panel"></div>
-      </div>
-
-      <div class="set-section">
+      <div class="sec"><h3>ЦВЕТА ИНТЕРФЕЙСА</h3><div class="presets" id="theme-presets"></div><div class="mt8" id="ui-colors-panel"></div></div>
+      <div class="sec"><h3>ЦВЕТА ФИГУР</h3><div id="colors-panel"></div></div>
+      <div class="sec">
         <h3>ЭКРАН</h3>
-        <label class="check-item"><input type="checkbox" id="tgl-grid" checked>СЕТКА ПОЛЯ</label>
-        <label class="check-item"><input type="checkbox" id="tgl-ghost" checked>ТЕНЬ ФИГУРЫ</label>
-        <label class="check-item"><input type="checkbox" id="tgl-shake" checked>ТРЯСКА ЭКРАНА</label>
-        <label class="check-item"><input type="checkbox" id="tgl-scan" checked>CRT-СТРОКИ</label>
-        <div class="slider-item mt">
-          <label>СИЛА ТРЯСКИ <span id="val-shake">100</span>%</label>
-          <input type="range" id="set-shake-intensity" min="0" max="200" step="10" value="100">
+        <label class="check"><input type="checkbox" id="tgl-grid" checked>СЕТКА ПОЛЯ</label>
+        <label class="check"><input type="checkbox" id="tgl-ghost" checked>ТЕНЬ ФИГУРЫ</label>
+        <label class="check"><input type="checkbox" id="tgl-shake" checked>ТРЯСКА ЭКРАНА</label>
+        <label class="check"><input type="checkbox" id="tgl-scan" checked>CRT-СТРОКИ</label>
+        <label class="check"><input type="checkbox" id="tgl-roll" checked>БЛИК МОНИТОРА</label>
+        <div class="slider mt8"><label>СИЛА ТРЯСКИ <span id="val-shake">100</span>%</label><input type="range" id="set-shake-intensity" min="0" max="200" step="10" value="100"></div>
+        <div class="lbl mt8">КАЧЕСТВО</div>
+        <div class="qrow">
+          <button class="btn2 qbtn active" id="q-auto">АВТО</button>
+          <button class="btn2 qbtn" id="q-high">ВЫСОКО</button>
+          <button class="btn2 qbtn" id="q-low">ЭКО</button>
         </div>
       </div>
-
-      <div class="set-section">
+      <div class="sec">
+        <h3>ЭФФЕКТЫ И ЗВУК</h3>
+        <label class="check"><input type="checkbox" id="tgl-particles" checked>ЧАСТИЦЫ</label>
+        <label class="check"><input type="checkbox" id="tgl-smooth" checked>ПЛАВНОЕ ПАДЕНИЕ</label>
+        <label class="check"><input type="checkbox" id="tgl-trail" checked>ШЛЕЙФ ФИГУРЫ</label>
+        <label class="check"><input type="checkbox" id="tgl-flash" checked>ВСПЫШКИ ЛИНИЙ</label>
+        <label class="check"><input type="checkbox" id="tgl-sound" checked>ЗВУКОВЫЕ ЭФФЕКТЫ</label>
+        <div class="hint">Выключи эффекты, если игра тормозит.</div>
+      </div>
+      <div class="sec">
         <h3>ФОН</h3>
-        <label class="file-btn">
-          ЗАГРУЗИТЬ ФОТО
-          <input type="file" id="bg-upload" accept="image/*" class="hidden">
-        </label>
-        <button class="sbtn wide" id="bg-reset">УБРАТЬ ФОТО</button>
+        <label class="file">ЗАГРУЗИТЬ ФОТО<input type="file" id="bg-upload" accept="image/*" class="hidden"></label>
+        <button class="btn2 wide" id="bg-reset">УБРАТЬ ФОТО</button>
         <div class="hint" id="bg-status">ФОН НЕ ЗАДАН</div>
-        <div class="slider-item mt">
-          <label>ПРОЗРАЧНОСТЬ ПАНЕЛЕЙ <span id="val-ui-opacity">75</span>%</label>
-          <input type="range" id="set-ui-opacity" min="20" max="100" step="5" value="75">
-        </div>
-        <label class="check-item"><input type="checkbox" id="use-bg-in-board" checked>ФОТО ВНУТРИ ПОЛЯ</label>
+        <div class="slider mt8"><label>ПРОЗРАЧНОСТЬ ПАНЕЛЕЙ <span id="val-ui-opacity">75</span>%</label><input type="range" id="set-ui-opacity" min="20" max="100" step="5" value="75"></div>
+        <label class="check"><input type="checkbox" id="use-bg-in-board" checked>ФОТО ВНУТРИ ПОЛЯ</label>
       </div>
-
-      <button class="sbtn danger wide" id="settings-reset">СБРОСИТЬ ВСЁ</button>
+      <button class="btn2 danger wide" id="settings-reset">СБРОСИТЬ ВСЁ</button>
     </div>
   </div>
 </div>
 
-<!-- ================= LEADERS ================= -->
-<div class="modal-overlay hidden" id="leaders-modal">
-  <div class="modal-win win">
-    <div class="win-header">
-      <span class="win-title-text">ЛИДЕРЫ</span>
-      <svg class="dither" viewBox="0 0 140 46" preserveAspectRatio="none" aria-hidden="true">
-        <pattern id="d3" width="4" height="4" patternUnits="userSpaceOnUse">
-          <rect width="2" height="2" fill="rgba(0,0,0,.35)"/>
-          <rect x="2" y="2" width="2" height="2" fill="rgba(0,0,0,.35)"/>
-        </pattern>
-        <rect width="140" height="46" fill="url(#d3)"/>
-      </svg>
-      <button class="head-x" id="leaders-close">×</button>
-      <span class="corner-bl"></span>
-    </div>
-    <div class="modal-body">
-      <div class="lb-tabs">
-        <button class="lb-tab active" id="mlb-tab-single">СОЛО</button>
-        <button class="lb-tab" id="mlb-tab-coop">КООП</button>
-        <button class="lb-tab" id="mlb-tab-battle">1V1</button>
+<!-- ================= ЛИДЕРЫ ================= -->
+<div class="modal hidden" id="leaders-modal">
+  <div class="win">
+    <div class="win-head"><span class="win-title">ЛИДЕРЫ</span><button class="x" id="leaders-close">×</button><span class="corner"></span></div>
+    <div class="win-body scroll">
+      <div class="tabs sm">
+        <button class="tab active" id="mlb-tab-single">СОЛО</button>
+        <button class="tab" id="mlb-tab-coop">КООП</button>
+        <button class="tab" id="mlb-tab-battle">1V1</button>
       </div>
-      <div class="leaderboard-scroll modal-lb" id="leaders-modal-list">
-        <div class="leader-empty">ЗАГРУЗКА...</div>
-      </div>
+      <div class="lb-list modallb" id="leaders-modal-list"><div class="empty">ЗАГРУЗКА...</div></div>
       <div class="hint" id="lb-note"></div>
     </div>
   </div>
 </div>
 
-<!-- ================= MULTIPLAYER ================= -->
-<div class="modal-overlay hidden" id="mp-modal">
-  <div class="modal-win win mp-win">
-    <div class="win-header">
-      <span class="win-title-text">МУЛЬТИПЛЕЕР</span>
-      <svg class="dither" viewBox="0 0 140 46" preserveAspectRatio="none" aria-hidden="true">
-        <pattern id="d4" width="4" height="4" patternUnits="userSpaceOnUse">
-          <rect width="2" height="2" fill="rgba(0,0,0,.35)"/>
-          <rect x="2" y="2" width="2" height="2" fill="rgba(0,0,0,.35)"/>
-        </pattern>
-        <rect width="140" height="46" fill="url(#d4)"/>
-      </svg>
-      <button class="head-x" id="mp-close">×</button>
-      <span class="corner-bl"></span>
-    </div>
-    <div class="modal-body">
-      <div class="mp-sub">
-        КООП — ОДНО ШИРОКОЕ ПОЛЕ НА ВСЕХ.<br>
-        1 НА 1 — ДВА ПОЛЯ, 2:00, ПОБЕЖДАЕТ ТОТ, У КОГО БОЛЬШЕ ОЧКОВ.<br>
-        ОНЛАЙН КООП: ДО 10 ИГРОКОВ, ПОЛЕ РАСТЁТ С КАЖДЫМ.
-      </div>
-      <div class="mp-tabs lb-tabs">
-        <button class="lb-tab active" id="mp-tab-local">ЛОКАЛЬНО</button>
-        <button class="lb-tab" id="mp-tab-online">ОНЛАЙН-ЛОББИ</button>
+<!-- ================= МУЛЬТИПЛЕЕР ================= -->
+<div class="modal hidden" id="mp-modal">
+  <div class="win w-mp">
+    <div class="win-head"><span class="win-title">МУЛЬТИПЛЕЕР</span><button class="x" id="mp-close">×</button><span class="corner"></span></div>
+    <div class="win-body scroll">
+      <div class="sub">КООП — ОДНО ШИРОКОЕ ПОЛЕ НА ВСЕХ.<br>1 НА 1 — ДВА ПОЛЯ, 2:00, ПОБЕЖДАЕТ ТОТ, У КОГО БОЛЬШЕ ОЧКОВ.<br>ОНЛАЙН КООП: ДО 10 ИГРОКОВ, ПОЛЕ РАСТЁТ С КАЖДЫМ.</div>
+      <div class="tabs sm mb14">
+        <button class="tab active" id="mp-tab-local">ЛОКАЛЬНО</button>
+        <button class="tab" id="mp-tab-online">ОНЛАЙН-ЛОББИ</button>
       </div>
 
       <div id="mp-pane-local">
-        <div class="mode-row">
-          <button class="sbtn mode-btn active" id="local-mode-coop">КООП</button>
-          <button class="sbtn mode-btn" id="local-mode-battle">1 НА 1</button>
+        <div class="modes"><button class="btn2 mode active" id="local-mode-coop">КООП</button><button class="btn2 mode" id="local-mode-battle">1 НА 1</button></div>
+        <div class="duo">
+          <div><label class="lbl">ИГРОК 1</label><input class="inp" id="local-nick-1" maxlength="16" value="ИГРОК 1"></div>
+          <div><label class="lbl">ИГРОК 2</label><input class="inp" id="local-nick-2" maxlength="16" value="ИГРОК 2"></div>
         </div>
-        <div class="nick-duo">
-          <div>
-            <label class="px-label">ИГРОК 1</label>
-            <input class="px-input" id="local-nick-1" maxlength="14" value="ИГРОК 1">
-          </div>
-          <div>
-            <label class="px-label">ИГРОК 2</label>
-            <input class="px-input" id="local-nick-2" maxlength="14" value="ИГРОК 2">
-          </div>
+        <div class="cards">
+          <div class="card p1"><div class="card-head">ИГРОК 1</div><div class="card-keys"><kbd>A</kbd><kbd>D</kbd> ДВИГАТЬ<br><kbd>W</kbd> ПОВОРОТ · <kbd>S</kbd> ВНИЗ<br><kbd>SPACE</kbd> ПОСТАВИТЬ</div></div>
+          <div class="card p2"><div class="card-head">ИГРОК 2</div><div class="card-keys"><kbd>←</kbd><kbd>→</kbd> ДВИГАТЬ<br><kbd>↑</kbd> ПОВОРОТ · <kbd>↓</kbd> ВНИЗ<br><kbd>ENTER</kbd> ПОСТАВИТЬ</div></div>
         </div>
-        <div class="mp-cards">
-          <div class="mp-card p1">
-            <div class="mp-card-head">ИГРОК 1</div>
-            <div class="mp-keys">
-              <kbd>A</kbd><kbd>D</kbd> — ДВИГАТЬ<br>
-              <kbd>W</kbd> — ПОВОРОТ · <kbd>S</kbd> — ВНИЗ<br>
-              <kbd>SPACE</kbd> — СБРОС
-            </div>
-          </div>
-          <div class="mp-card p2">
-            <div class="mp-card-head">ИГРОК 2</div>
-            <div class="mp-keys">
-              <kbd>←</kbd><kbd>→</kbd> — ДВИГАТЬ<br>
-              <kbd>↑</kbd> — ПОВОРОТ · <kbd>↓</kbd> — ВНИЗ<br>
-              <kbd>ENTER</kbd> — СБРОС
-            </div>
-          </div>
-        </div>
-        <button class="pbtn big wide" id="mp-start-local">▶ НАЧАТЬ</button>
+        <button class="btn big wide" id="mp-start-local">▶ НАЧАТЬ</button>
       </div>
 
-      <div id="mp-pane-online" class="hidden">
-        <div class="mode-row">
-          <button class="sbtn mode-btn active" id="online-mode-coop">КООП</button>
-          <button class="sbtn mode-btn" id="online-mode-battle">1 НА 1</button>
-        </div>
-        <div class="lp-row" id="mp-players-row">
-          <span class="lp-label">ИГРОКОВ:</span>
-          <button class="sbtn lp-btn" id="lp-minus">−</button>
+      <div class="hidden" id="mp-pane-online">
+        <div class="modes"><button class="btn2 mode active" id="online-mode-coop">КООП</button><button class="btn2 mode" id="online-mode-battle">1 НА 1</button></div>
+        <div class="lp" id="mp-players-row">
+          <span class="lbl">ИГРОКОВ:</span>
+          <button class="btn2 step" id="lp-minus">−</button>
           <span class="lp-val" id="lp-val">2</span>
-          <button class="sbtn lp-btn" id="lp-plus">+</button>
-          <span class="lp-hint">ПОЛЕ: <span id="lp-cols">16</span> КОЛ.</span>
+          <button class="btn2 step" id="lp-plus">+</button>
+          <span class="hint inline">ПОЛЕ: <span id="lp-cols">16</span> КОЛ.</span>
         </div>
         <div id="mp-online-setup">
-          <button class="pbtn big wide" id="mp-create">СОЗДАТЬ ЛОББИ</button>
-          <div class="or-line">— ИЛИ —</div>
-          <div class="join-row">
-            <input class="px-input code-input" id="mp-code-input" maxlength="4" placeholder="КОД">
-            <button class="pbtn" id="mp-join">ВОЙТИ</button>
-          </div>
+          <button class="btn big wide" id="mp-create">СОЗДАТЬ ЛОББИ</button>
+          <div class="or">ИЛИ</div>
+          <div class="join"><input class="inp code" id="mp-code-input" maxlength="4" placeholder="КОД"><button class="btn" id="mp-join">ВОЙТИ</button></div>
         </div>
-        <div id="mp-room" class="hidden">
-          <div class="mp-code-box">
-            <div class="px-label">КОД ЛОББИ</div>
-            <span class="mp-code" id="mp-code">----</span>
-            <div class="code-actions">
-              <button class="sbtn" id="mp-copy-code">КОПИРОВАТЬ</button>
-              <button class="sbtn" id="mp-copy-link">ССЫЛКА</button>
-            </div>
+        <div class="hidden" id="mp-room">
+          <div class="codebox">
+            <div class="lbl">КОД ЛОББИ</div>
+            <span class="code-big" id="mp-code">----</span>
+            <div class="code-actions"><button class="btn2" id="mp-copy-code">КОПИРОВАТЬ</button><button class="btn2" id="mp-copy-link">ССЫЛКА</button></div>
           </div>
-          <div class="mp-roster" id="mp-roster"></div>
-          <button class="pbtn big wide" id="mp-start-online" disabled>ЖДЁМ ИГРОКОВ...</button>
-          <button class="sbtn wide mt" id="mp-leave">ВЫЙТИ ИЗ ЛОББИ</button>
+          <div class="roster" id="mp-roster"></div>
+          <button class="btn big wide" id="mp-start-online" disabled>ЖДЁМ ИГРОКОВ...</button>
+          <button class="btn2 wide mt8" id="mp-leave">ВЫЙТИ ИЗ ЛОББИ</button>
         </div>
-        <div class="mp-status" id="mp-status"></div>
+        <div class="status" id="mp-status"></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ================= RESTART CONSENT ================= -->
-<div class="confirm-overlay hidden" id="restart-modal">
-  <div class="confirm-win win">
-    <div class="win-header">
-      <span class="win-title-text">ЗАНОВО?</span>
-      <span class="corner-bl"></span>
-    </div>
-    <div class="confirm-body">
-      <div class="confirm-text" id="restart-modal-text">ХОСТ ПРЕДЛАГАЕТ НАЧАТЬ ИГРУ ЗАНОВО.</div>
-      <div class="confirm-row">
-        <button class="pbtn big" id="restart-yes">ДА</button>
-        <button class="sbtn danger" id="restart-no">НЕТ</button>
-      </div>
+<!-- ================= РЕСТАРТ ================= -->
+<div class="modal top hidden" id="restart-modal">
+  <div class="win w-sm">
+    <div class="win-head"><span class="win-title">ЗАНОВО?</span><span class="corner"></span></div>
+    <div class="win-body cbody">
+      <div class="sub center">ХОСТ ПРЕДЛАГАЕТ НАЧАТЬ ИГРУ ЗАНОВО.</div>
+      <div class="confirm"><button class="btn big" id="restart-yes">ДА</button><button class="btn2 danger" id="restart-no">НЕТ</button></div>
     </div>
   </div>
 </div>
 
-<!-- ================= BOSS ================= -->
-<div class="boss-overlay hidden" id="boss-modal">
-  <div class="boss-win win">
-    <div class="win-header">
-      <span class="win-title-text">!! BOSS !!</span>
-      <span class="corner-bl"></span>
-    </div>
-    <div class="boss-body">
+<!-- ================= БОСС ================= -->
+<div class="modal top hidden" id="boss-modal">
+  <div class="win w-sm">
+    <div class="win-head"><span class="win-title">!! BOSS !!</span><span class="corner"></span></div>
+    <div class="win-body cbody">
       <div class="boss-avatar" id="boss-sprite"></div>
       <div class="boss-hp-text" id="boss-modal-text">400 / 400</div>
-      <div class="battery boss-batt big-batt">
-        <div class="battery-track"><div class="battery-fill pink" id="boss-modal-fill" style="width:100%"></div></div>
-      </div>
-      <div class="boss-desc">БОССИК ПРИШЁЛ ПО ВАШИ ДУШИ!<br>СОБИРАЙ ЛИНИИ: КАЖДАЯ — 15 УРОНА.</div>
-      <button class="pbtn big" id="btn-start-boss">В БОЙ</button>
-      <div class="boss-wait hidden" id="boss-wait">ЖДЁМ, ПОКА ХОСТ НАЧНЁТ БОЙ...</div>
+      <div class="batt boss big"><div class="batt-track"><div class="batt-fill pink" id="boss-modal-fill" style="width:100%"></div></div></div>
+      <div class="sub center">БОССИК ПРИШЁЛ ПО ВАШИ ДУШИ!<br>СОБИРАЙ ЛИНИИ: КАЖДАЯ — 15 УРОНА.</div>
+      <button class="btn big" id="btn-start-boss">В БОЙ</button>
+      <div class="note hidden" id="boss-wait">ЖДЁМ, ПОКА ХОСТ НАЧНЁТ БОЙ...</div>
     </div>
   </div>
 </div>
