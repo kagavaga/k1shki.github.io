@@ -1,5 +1,4 @@
 'use strict';
-/* ================= TTRIZZ ================= */
 const SUPABASE_URL='https://mzqgdpygxxddsfyjiaxk.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_7B-N_d0iNJJzT_0VfZxN_w_lBuo5zLD';
 const ACC_TABLE='ttrizz_accounts',ADMIN_LOGIN='ADM1N';
@@ -11,74 +10,44 @@ const on=(id,ev,fn)=>{const n=$(id);if(n)n.addEventListener(ev,fn);};
 const show=(id,v)=>{const n=$(id);if(n)n.classList.toggle('hidden',!v);};
 const isOpen=id=>{const n=$(id);return !!n&&!n.classList.contains('hidden');};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toast(m,k){const b=$('toasts');if(!b)return;const e=document.createElement('div');e.className='toast'+(k?' '+k:'');e.textContent=m;b.appendChild(e);setTimeout(()=>{e.classList.add('out');setTimeout(()=>e.remove(),320);},2400);}
 
-const SQL=`create table if not exists public.ttrizz_accounts (
-  id bigint generated always as identity primary key,
-  login text not null unique, nick text,
-  salt text not null, pass_hash text,
-  is_admin boolean not null default false,
-  need_pass boolean not null default false,
-  best_score integer not null default 0,
-  wins integer not null default 0,
-  games integer not null default 0,
-  created_at timestamptz not null default now(),
-  last_login timestamptz);
-create unique index if not exists ttrizz_acc_lower on public.ttrizz_accounts (lower(login));
-alter table public.ttrizz_accounts enable row level security;
-create policy acc_read on public.ttrizz_accounts for select using (true);
-create policy acc_ins on public.ttrizz_accounts for insert with check (true);
-create policy acc_upd on public.ttrizz_accounts for update using (true) with check (true);
-insert into public.ttrizz_accounts (login,nick,salt,pass_hash,is_admin,need_pass)
-values ('ADM1N','ADM1N','seed',null,true,true) on conflict (login) do nothing;`;
+const SEL_OK='input.sel, textarea.sel, .sel';
+function selAllowed(node){
+  if(!node)return false;
+  const el=node.nodeType===1?node:node.parentElement;
+  return !!(el&&el.closest&&el.closest(SEL_OK));
+}
+function selectionAllowed(){
+  const s=window.getSelection&&window.getSelection();
+  if(!s||s.rangeCount===0)return false;
+  return selAllowed(s.anchorNode)&&selAllowed(s.focusNode);
+}
+document.addEventListener('selectstart',e=>{if(!selAllowed(e.target))e.preventDefault();});
+document.addEventListener('dragstart',e=>{if(!selAllowed(e.target))e.preventDefault();});
+document.addEventListener('contextmenu',e=>{if(!selAllowed(e.target))e.preventDefault();});
+document.addEventListener('copy',e=>{if(!selAllowed(e.target)&&!selectionAllowed())e.preventDefault();});
+document.addEventListener('cut',e=>{if(!selAllowed(e.target)&&!selectionAllowed())e.preventDefault();});
+document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey))return;
+  if(e.code==='KeyA'||e.code==='KeyC'||e.code==='KeyX'||e.code==='Insert'){
+    if(!selAllowed(document.activeElement)&&!selectionAllowed())e.preventDefault();
+  }
+},true);
 
-/* ================= ЗВУК ================= */
-let actx=null;
-function audio(){
-  if(actx)return actx;
-  try{const AC=window.AudioContext||window.webkitAudioContext;if(AC)actx=new AC();}catch(e){actx=null;}
-  return actx;
+function flash(id,kind){
+  const el=$(id);if(!el)return;
+  const cls=kind==='bad'?'flash-bad':'flash-good';
+  el.classList.remove('flash-good','flash-bad');
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(()=>el.classList.remove(cls),620);
 }
-function sfx(kind){
-  if(!flags.sound)return;
-  const c=audio();if(!c)return;
-  if(c.state==='suspended'){try{c.resume();}catch(e){}}
-  const t=c.currentTime;
-  const spec={
-    move:[220,0.035,'square',0.05],
-    rotate:[420,0.05,'square',0.06],
-    lock:[130,0.08,'triangle',0.08],
-    drop:[90,0.12,'sawtooth',0.09],
-    line:[660,0.16,'square',0.09],
-    tetris:[880,0.28,'square',0.11],
-    level:[540,0.3,'triangle',0.1],
-    over:[110,0.5,'sawtooth',0.11],
-    boss:[70,0.6,'sawtooth',0.12],
-    win:[720,0.45,'square',0.11],
-    ui:[320,0.03,'square',0.04]
-  }[kind];
-  if(!spec)return;
-  try{
-    const [f,d,type,vol]=spec;
-    const o=c.createOscillator(),g=c.createGain();
-    o.type=type;o.frequency.setValueAtTime(f,t);
-    if(kind==='line'||kind==='tetris'||kind==='win'||kind==='level')o.frequency.exponentialRampToValueAtTime(f*2.2,t+d);
-    if(kind==='over'||kind==='boss'||kind==='drop')o.frequency.exponentialRampToValueAtTime(Math.max(40,f*0.4),t+d);
-    g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(vol,t+0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+d);
-    o.connect(g);g.connect(c.destination);
-    o.start(t);o.stop(t+d+0.02);
-  }catch(e){}
+function bumpStat(id){
+  const el=$(id);if(!el)return;
+  el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');
+  setTimeout(()=>el.classList.remove('bump'),640);
 }
-function updateSoundBtn(){
-  const b=$('sound-btn');
-  if(b){b.textContent=flags.sound?'♪ ЗВУК ВКЛ':'♪ ЗВУК ВЫКЛ';b.classList.toggle('off',!flags.sound);}
-  const t=$('tgl-sound');if(t)t.checked=!!flags.sound;
-}
-on('sound-btn','click',()=>{flags.sound=!flags.sound;save();updateSoundBtn();if(flags.sound)sfx('ui');});
 
-/* ================= ХЕШИ / АККАУНТ ================= */
 async function sha(str){
   try{
     if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
@@ -106,8 +75,28 @@ try{localAccounts=JSON.parse(localStorage.getItem('t8-accounts')||'[]');if(!Arra
 const saveLocalAccounts=()=>{try{localStorage.setItem('t8-accounts',JSON.stringify(localAccounts));}catch(e){}};
 const authStatus=(m,k)=>{const n=$('auth-status');if(n){n.textContent=m||'';n.className='status'+(k?' '+k:'');}};
 const profStatus=(m,k)=>{const n=$('prof-status');if(n){n.textContent=m||'';n.className='status'+(k?' '+k:'');}};
+const adminStatus=(m,k)=>{const n=$('admin-status');if(n){n.textContent=m||'';n.className='status'+(k?' '+k:'');}};
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim();
 const validNick=v=>v.length>=3&&v.length<=16&&/^[\wА-Яа-яЁё\-. ]+$/.test(v);
+
+const SQL=`create table if not exists public.ttrizz_accounts (
+  id bigint generated always as identity primary key,
+  login text not null unique, nick text,
+  salt text not null, pass_hash text,
+  is_admin boolean not null default false,
+  need_pass boolean not null default false,
+  best_score integer not null default 0,
+  wins integer not null default 0,
+  games integer not null default 0,
+  created_at timestamptz not null default now(),
+  last_login timestamptz);
+create unique index if not exists ttrizz_acc_lower on public.ttrizz_accounts (lower(login));
+alter table public.ttrizz_accounts enable row level security;
+create policy acc_read on public.ttrizz_accounts for select using (true);
+create policy acc_ins on public.ttrizz_accounts for insert with check (true);
+create policy acc_upd on public.ttrizz_accounts for update using (true) with check (true);
+insert into public.ttrizz_accounts (login,nick,salt,pass_hash,is_admin,need_pass)
+values ('ADM1N','ADM1N','seed',null,true,true) on conflict (login) do nothing;`;
 
 async function probeAccounts(){
   if(!db){accountsCloud=false;return;}
@@ -218,8 +207,7 @@ async function doLogin(){
   if(await hashPass(p,a.salt)!==a.pass_hash)return authStatus('НЕВЕРНЫЙ ПАРОЛЬ','bad');
   const u=await accUpdate(a.login,{nick:a.login,last_login:new Date().toISOString()}).catch(()=>a);
   account=Object.assign({},a,u,{src:a.src});
-  await storeSession(account);applyAccountUI();closeAuth();sfx('ui');
-  toast('ПРИВЕТ, '+account.login+(isAdmin()?' · ADMIN':''),'good');fetchLB();
+  await storeSession(account);applyAccountUI();closeAuth();fetchLB();
 }
 async function doRegister(){
   const l=clean($('au-reg-login').value);
@@ -233,8 +221,7 @@ async function doRegister(){
   const s=randSalt(),h=await hashPass(p1,s);
   try{
     account=await accInsert({login:l,salt:s,pass_hash:h,is_admin:false,need_pass:false,best_score:0,wins:0,games:0,last_login:new Date().toISOString()});
-    await storeSession(account);applyAccountUI();closeAuth();sfx('level');
-    toast('АККАУНТ СОЗДАН: '+l,'good');fetchLB();
+    await storeSession(account);applyAccountUI();closeAuth();fetchLB();
   }catch(e){authStatus('ОШИБКА: '+(e.message||'НЕ УДАЛОСЬ'),'bad');}
 }
 async function doAdminSetup(){
@@ -247,26 +234,25 @@ async function doAdminSetup(){
     let a=await accFind(ADMIN_LOGIN);
     if(!a)a=await accInsert({login:ADMIN_LOGIN,salt:s,pass_hash:h,is_admin:true,need_pass:false,best_score:0,wins:0,games:0,last_login:new Date().toISOString()});
     else a=await accUpdate(ADMIN_LOGIN,{nick:ADMIN_LOGIN,salt:s,pass_hash:h,is_admin:true,need_pass:false,last_login:new Date().toISOString()});
-    account=a;await storeSession(a);applyAccountUI();closeAuth();sfx('level');
-    toast('АДМИН ADM1N АКТИВИРОВАН','good');fetchLB();
+    account=a;await storeSession(a);applyAccountUI();closeAuth();fetchLB();
   }catch(e){authStatus('ОШИБКА: '+(e.message||'НЕ УДАЛОСЬ'),'bad');}
 }
 function doLogout(){
   account=null;try{localStorage.removeItem('t8-session');}catch(e){}
-  show('profile-modal',false);applyAccountUI();toast('ТЫ ВЫШЕЛ ИЗ АККАУНТА','warn');openAuth();
+  show('profile-modal',false);applyAccountUI();openAuth();
 }
-on('auth-tab-login','click',()=>{setAuthMode('login');sfx('ui');});
-on('auth-tab-reg','click',()=>{setAuthMode('reg');sfx('ui');});
+on('auth-tab-login','click',()=>setAuthMode('login'));
+on('auth-tab-reg','click',()=>setAuthMode('reg'));
 on('auth-do-login','click',doLogin);
 on('auth-do-reg','click',doRegister);
 on('auth-do-admin','click',doAdminSetup);
 on('auth-admin-back','click',()=>setAuthMode('login'));
-on('auth-guest','click',()=>{account=null;try{localStorage.removeItem('t8-session');}catch(e){}applyAccountUI();closeAuth();sfx('ui');toast('ГОСТЬ: РЕЗУЛЬТАТЫ НЕ В БАЗУ','warn');});
-on('sql-copy','click',()=>copyText(SQL,'SQL СКОПИРОВАН'));
+on('auth-guest','click',()=>{account=null;try{localStorage.removeItem('t8-session');}catch(e){}applyAccountUI();closeAuth();});
+on('sql-copy','click',()=>copyText(SQL,'SQL СКОПИРОВАН',authStatus));
 ['au-login','au-pass'].forEach(id=>on(id,'keydown',e=>{if(e.key==='Enter'){e.preventDefault();doLogin();}}));
 ['au-reg-login','au-reg-pass','au-reg-pass2'].forEach(id=>on(id,'keydown',e=>{if(e.key==='Enter'){e.preventDefault();doRegister();}}));
 ['au-adm-pass','au-adm-pass2'].forEach(id=>on(id,'keydown',e=>{if(e.key==='Enter'){e.preventDefault();doAdminSetup();}}));
-on('btn-account','click',()=>{sfx('ui');if(!account){openAuth();return;}profStatus('');show('profile-modal',true);armDrop(0);});
+on('btn-account','click',()=>{if(!account){openAuth();return;}profStatus('');show('profile-modal',true);armDrop(0);});
 on('profile-close','click',()=>{show('profile-modal',false);armDrop();});
 on('prof-logout','click',doLogout);
 on('prof-save-pass','click',async()=>{
@@ -280,11 +266,10 @@ on('prof-save-pass','click',async()=>{
     account=Object.assign({},account,await accUpdate(account.login,{salt:s,pass_hash:h,need_pass:false}),{src:account.src});
     await storeSession(account);
     $('prof-old').value='';$('prof-new').value='';$('prof-new2').value='';
-    profStatus('ПАРОЛЬ ИЗМЕНЁН','good');sfx('level');
+    profStatus('ПАРОЛЬ ИЗМЕНЁН','good');
   }catch(e){profStatus('ОШИБКА СОХРАНЕНИЯ','bad');}
 });
 
-/* ================= КОНСТАНТЫ ================= */
 const ROWS=20,BLOCK=30,SINGLE_COLS=10,COOP_COLS=20,BATTLE_COLS=10,BATTLE_GAP=20;
 const MAX_LOBBY=10,SIDE_COLS=3,LINES_PER_LEVEL=8,DROP_SPEED=0.05,BATTLE_TIME=120000;
 const FIRST_BOSS=10000,BOSS_AFTER=25000,BOSS_HP_MAX=400;
@@ -303,20 +288,21 @@ const UI_LABELS={accent:'АКЦЕНТ 1',accent2:'АКЦЕНТ 2',bg:'ФОН',pa
 const PRESETS=[['PINK','#ff1493','#a8ff00'],['LIME','#a8ff00','#ff1493'],['CYAN','#00e5ff','#ffb000'],['AMBER','#ffb000','#00e5ff'],['TRIP','#ff2d78','#00e5ff']];
 const OWNER_EXTRA=['#a8ff00','#ffb000','#00e5ff','#b04dff','#ff4040','#ff7a00','#4d7cff','#ff00ff','#7bed9f','#ffe66d'];
 const TRIP_OFF={I:0,O:45,T:90,S:135,Z:180,J:225,L:270,BOSS:315,RGB:0};
-const DEF_FLAGS={grid:true,ghost:true,shake:true,scan:true,roll:true,particles:true,smooth:true,trail:true,flash:true,sound:true};
-const FLAG_IDS={grid:'tgl-grid',ghost:'tgl-ghost',shake:'tgl-shake',scan:'tgl-scan',roll:'tgl-roll',particles:'tgl-particles',smooth:'tgl-smooth',trail:'tgl-trail',flash:'tgl-flash',sound:'tgl-sound'};
+const DEF_FLAGS={grid:true,ghost:true,shake:true,scan:true,roll:true,particles:true,smooth:true,trail:true,flash:true};
+const FLAG_IDS={grid:'tgl-grid',ghost:'tgl-ghost',shake:'tgl-shake',scan:'tgl-scan',roll:'tgl-roll',particles:'tgl-particles',smooth:'tgl-smooth',trail:'tgl-trail',flash:'tgl-flash'};
 const DEF_SPEED={start:800,step:55,min:90};
 const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TOUCH_MQ='(max-width:1024px),(hover:none) and (pointer:coarse)';
 const WEAK_HW=((navigator.hardwareConcurrency||8)<=4)||((navigator.deviceMemory||8)<=4);
 
-/* ================= СОСТОЯНИЕ ================= */
 let speed={...DEF_SPEED},flags={...DEF_FLAGS},shakeIntensity=100;
+let padScale=100,boardScale=100;
+let zen=false,soloZen=false;
 let PIECE={...DEF_PIECE},UI={...DEF_UI},trip=false,tripHue=0,tripQ=-1;
 let mode='single',seatCount=1,mySeat=0,lobbyPlayers=2;
 let boards=[],pieces=[null],drops=[null],next=[null],alive=[true],playerScores=[0];
 let score=0,scores=[0,0],lines=0,level=1,dropInterval=800,battleTime=BATTLE_TIME;
-let nextDropAt=0;                       /* абсолютное время следующего шага гравитации */
+let nextDropAt=0;
 let gameOver=false,battleEnded=false,battleWinner=-1,gameStarted=false,isPaused=false;
 let bossActive=false,bossPaused=false,bossHP=BOSS_HP_MAX,bossTarget=FIRST_BOSS;
 let particles=[],trails=[],flashes=[],pops=[],hue=0,pieceBag=[],bossBag=[];
@@ -363,9 +349,8 @@ const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':
 const fdate=s=>{try{return new Date(s).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit'});}catch(e){return'';}};
 function wins(n){const v=Number(n)||0,a=v%10,b=v%100;let w='ПОБЕД';if(a===1&&b!==11)w='ПОБЕДА';else if(a>=2&&a<=4&&(b<12||b>14))w='ПОБЕДЫ';return v+' '+w;}
 function presenceGuests(){if(!channel)return[];try{return Object.values(channel.presenceState()).flat().filter(m=>m.role==='guest').sort((a,b)=>a.ts-b.ts);}catch(e){return[];}}
-const anyModal=()=>isOpen('settings-modal')||isOpen('leaders-modal')||isOpen('mp-modal')||isOpen('restart-modal')||isOpen('profile-modal');
+const anyModal=()=>isOpen('solo-modal')||isOpen('settings-modal')||isOpen('leaders-modal')||isOpen('mp-modal')||isOpen('restart-modal')||isOpen('profile-modal');
 
-/* ================= ГРАВИТАЦИЯ ПО АБСОЛЮТНОМУ ВРЕМЕНИ ================= */
 function gravityInterval(){
   const v=Number(dropInterval);
   if(isFinite(v)&&v>=40)return v;
@@ -391,10 +376,9 @@ function gravityTick(){
   }
   if(nextDropAt&&now-nextDropAt>3000)nextDropAt=now+gravityInterval();
 }
-setInterval(gravityTick,40);            /* страховка: падает даже если rAF встал */
+setInterval(gravityTick,40);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)armDrop();});
 
-/* ================= КАЧЕСТВО / РАДУГА ================= */
 const pMax=()=>lowFX?240:900;
 const tMax=()=>lowFX?140:500;
 function resolveQuality(){
@@ -403,7 +387,7 @@ function resolveQuality(){
   tripQ=-1;
 }
 function updateQualityUI(){['auto','high','low'].forEach(k=>{const b=$('q-'+k);if(b)b.classList.toggle('active',quality===k);});}
-function setQuality(q){quality=q;save();resolveQuality();updateQualityUI();sfx('ui');}
+function setQuality(q){quality=q;save();resolveQuality();updateQualityUI();}
 on('q-auto','click',()=>setQuality('auto'));
 on('q-high','click',()=>setQuality('high'));
 on('q-low','click',()=>setQuality('low'));
@@ -433,7 +417,6 @@ function svgMatrix(m,color){
 }
 const svgPiece=(t,c)=>svgMatrix(SHAPES[t]||BOSS_SHAPES.PLUS,c);
 
-/* ================= НАСТРОЙКИ ================= */
 function applyUI(){
   const r=document.documentElement.style;
   r.setProperty('--accent',UI.accent);r.setProperty('--p2',UI.accent2);r.setProperty('--bg',UI.bg);
@@ -451,7 +434,43 @@ function applyFlags(){
   if(!flags.particles)particles=[];
   if(!flags.trail)trails=[];
   if(!flags.flash)flashes=[];
-  updateSoundBtn();
+}
+function applyPadScale(){
+  const v=Math.min(180,Math.max(70,Number(padScale)||100));
+  padScale=v;
+  document.documentElement.style.setProperty('--pad-scale',(v/100).toFixed(2));
+  const s=$('set-pad-size');if(s)s.value=v;
+  const n=$('num-pad');if(n&&document.activeElement!==n)n.value=v;
+  [['pad-s',80],['pad-m',100],['pad-l',150]].forEach(([id,val])=>{const b=$(id);if(b)b.classList.toggle('active',v===val);});
+  fitBoard();
+}
+function applyBoardScale(){
+  const v=Math.min(100,Math.max(55,Number(boardScale)||100));
+  boardScale=v;
+  const s=$('set-board-size');if(s)s.value=v;
+  const n=$('num-board');if(n&&document.activeElement!==n)n.value=v;
+  [['board-s',65],['board-m',85],['board-l',100]].forEach(([id,val])=>{const b=$(id);if(b)b.classList.toggle('active',v===val);});
+  fitBoard();
+}
+function syncSpeedControls(){
+  [['set-start-speed','num-start','start'],['set-speed-step','num-step','step'],['set-min-speed','num-min','min']].forEach(([sid,nid,key])=>{
+    const s=$(sid),n=$(nid);
+    if(s)s.value=speed[key];
+    if(n&&document.activeElement!==n)n.value=speed[key];
+  });
+}
+function syncShakeControls(){
+  const s=$('set-shake-intensity'),n=$('num-shake');
+  if(s)s.value=shakeIntensity;
+  if(n&&document.activeElement!==n)n.value=shakeIntensity;
+}
+function syncOpControls(){
+  const s=$('set-ui-opacity'),n=$('num-op');
+  if(s)s.value=uiOpacity;
+  if(n&&document.activeElement!==n)n.value=uiOpacity;
+}
+function refreshSpeed(){
+  if(gameStarted&&!gameOver&&!isGuest()){dropInterval=recalc();armDrop();stats();}
 }
 function save(){try{
   localStorage.setItem('t8-ui',JSON.stringify(UI));
@@ -463,6 +482,9 @@ function save(){try{
   localStorage.setItem('t8-shake',shakeIntensity);
   localStorage.setItem('t8-trip',trip?'1':'0');
   localStorage.setItem('t8-quality',quality);
+  localStorage.setItem('t8-padscale',padScale);
+  localStorage.setItem('t8-boardscale',boardScale);
+  localStorage.setItem('t8-zen',soloZen?'1':'0');
   if(bgImage&&bgImage.src)localStorage.setItem('t8-bg',bgImage.src);else localStorage.removeItem('t8-bg');
 }catch(e){}}
 function load(){try{
@@ -473,6 +495,9 @@ function load(){try{
   const o=localStorage.getItem('t8-op');if(o)uiOpacity=parseInt(o)||75;
   const ub=localStorage.getItem('t8-usebg');if(ub!==null)useBg=ub==='true';
   const sh=localStorage.getItem('t8-shake');if(sh!==null&&!isNaN(parseInt(sh)))shakeIntensity=parseInt(sh);
+  const ps=localStorage.getItem('t8-padscale');if(ps!==null&&!isNaN(parseInt(ps)))padScale=parseInt(ps);
+  const bs=localStorage.getItem('t8-boardscale');if(bs!==null&&!isNaN(parseInt(bs)))boardScale=Math.min(100,Math.max(55,parseInt(bs)));
+  soloZen=localStorage.getItem('t8-zen')==='1';
   trip=localStorage.getItem('t8-trip')==='1';
   const q=localStorage.getItem('t8-quality');if(q==='auto'||q==='high'||q==='low')quality=q;
   const bg=localStorage.getItem('t8-bg');
@@ -480,12 +505,48 @@ function load(){try{
   const n=localStorage.getItem('t8-nick');
   if(n){const a=$('menu-nick'),b=$('player-nick');if(a)a.value=n;if(b)b.value=n;}
 }catch(e){}}
-function speedUI(){[['set-start-speed','val-start','start'],['set-speed-step','val-step','step'],['set-min-speed','val-min','min']].forEach(([s,v,k])=>{const a=$(s),b=$(v);if(a)a.value=speed[k];if(b)b.textContent=speed[k];});}
-function speedChanged(){if(gameStarted&&!gameOver&&!isGuest()){dropInterval=recalc();armDrop();stats();}save();}
-on('set-start-speed','input',e=>{speed.start=parseInt(e.target.value);$('val-start').textContent=speed.start;speedChanged();});
-on('set-speed-step','input',e=>{speed.step=parseInt(e.target.value);$('val-step').textContent=speed.step;speedChanged();});
-on('set-min-speed','input',e=>{speed.min=parseInt(e.target.value);$('val-min').textContent=speed.min;speedChanged();});
-on('set-shake-intensity','input',e=>{shakeIntensity=parseInt(e.target.value);$('val-shake').textContent=shakeIntensity;save();});
+
+function wireNum(cfg){
+  const s=$(cfg.slider),n=$(cfg.num),r=$(cfg.rst);
+  const apply=v=>{
+    v=Math.round(Number(v));
+    if(!isFinite(v))v=cfg.def;
+    v=Math.min(cfg.max,Math.max(cfg.min,v));
+    cfg.set(v);cfg.sync();
+    if(cfg.after)cfg.after();
+    save();
+  };
+  if(s)s.addEventListener('input',e=>apply(e.target.value));
+  if(n){
+    n.addEventListener('change',e=>apply(e.target.value));
+    n.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apply(n.value);n.blur();}});
+  }
+  if(r)r.addEventListener('click',()=>apply(cfg.def));
+  cfg.apply=apply;
+  return cfg;
+}
+const NUM_CFG={
+  start:wireNum({slider:'set-start-speed',num:'num-start',rst:'rst-start',min:100,max:3000,def:DEF_SPEED.start,
+    set:v=>{speed.start=v;},sync:syncSpeedControls,after:refreshSpeed}),
+  step:wireNum({slider:'set-speed-step',num:'num-step',rst:'rst-step',min:0,max:500,def:DEF_SPEED.step,
+    set:v=>{speed.step=v;},sync:syncSpeedControls,after:refreshSpeed}),
+  min:wireNum({slider:'set-min-speed',num:'num-min',rst:'rst-min',min:20,max:1000,def:DEF_SPEED.min,
+    set:v=>{speed.min=v;},sync:syncSpeedControls,after:refreshSpeed}),
+  shake:wireNum({slider:'set-shake-intensity',num:'num-shake',rst:'rst-shake',min:0,max:200,def:100,
+    set:v=>{shakeIntensity=v;},sync:syncShakeControls}),
+  op:wireNum({slider:'set-ui-opacity',num:'num-op',rst:'rst-op',min:20,max:100,def:75,
+    set:v=>{uiOpacity=v;applyOpacity(v);},sync:syncOpControls}),
+  pad:wireNum({slider:'set-pad-size',num:'num-pad',rst:'rst-pad',min:70,max:180,def:100,
+    set:v=>{padScale=v;},sync:()=>applyPadScale()}),
+  board:wireNum({slider:'set-board-size',num:'num-board',rst:'rst-board',min:55,max:100,def:100,
+    set:v=>{boardScale=v;},sync:()=>applyBoardScale()})
+};
+on('pad-s','click',()=>NUM_CFG.pad.apply(80));
+on('pad-m','click',()=>NUM_CFG.pad.apply(100));
+on('pad-l','click',()=>NUM_CFG.pad.apply(150));
+on('board-s','click',()=>NUM_CFG.board.apply(65));
+on('board-m','click',()=>NUM_CFG.board.apply(85));
+on('board-l','click',()=>NUM_CFG.board.apply(100));
 Object.keys(FLAG_IDS).forEach(k=>on(FLAG_IDS[k],'change',e=>{
   flags[k]=e.target.checked;
   if(k==='smooth'&&!flags.smooth){
@@ -496,35 +557,54 @@ Object.keys(FLAG_IDS).forEach(k=>on(FLAG_IDS[k],'change',e=>{
     }
   }
   applyFlags();save();
-  if(k==='sound'&&flags.sound)sfx('ui');
 }));
-on('set-ui-opacity','input',e=>{const v=parseInt(e.target.value);$('val-ui-opacity').textContent=v;applyOpacity(v);save();});
 on('use-bg-in-board','change',e=>{useBg=e.target.checked;save();});
 on('bg-upload','change',e=>{
   const f=e.target.files[0];if(!f)return;
   const r=new FileReader();
-  r.onload=ev=>{const i=new Image();i.onload=()=>{bgImage=i;applyBg(i.src);bgStatus();save();toast('ФОТО ЗАГРУЖЕНО','good');};i.src=ev.target.result;};
+  r.onload=ev=>{const i=new Image();i.onload=()=>{bgImage=i;applyBg(i.src);bgStatus();save();};i.src=ev.target.result;};
   r.readAsDataURL(f);e.target.value='';
 });
 on('bg-reset','click',()=>{bgImage=null;applyBg(null);bgStatus();save();});
 on('settings-reset','click',()=>{
   if(!confirm('Сбросить все настройки?'))return;
-  PIECE={...DEF_PIECE};UI={...DEF_UI};speed={...DEF_SPEED};flags={...DEF_FLAGS};
-  uiOpacity=75;useBg=true;shakeIntensity=100;bgImage=null;trip=false;quality='auto';
-  $('set-ui-opacity').value=75;$('val-ui-opacity').textContent=75;$('use-bg-in-board').checked=true;
-  $('set-shake-intensity').value=100;$('val-shake').textContent=100;
+  PIECE={...DEF_PIECE};UI={...DEF_UI};flags={...DEF_FLAGS};
+  useBg=true;bgImage=null;trip=false;quality='auto';
+  NUM_CFG.start.apply(DEF_SPEED.start);
+  NUM_CFG.step.apply(DEF_SPEED.step);
+  NUM_CFG.min.apply(DEF_SPEED.min);
+  NUM_CFG.shake.apply(100);
+  NUM_CFG.op.apply(75);
+  NUM_CFG.pad.apply(100);
+  NUM_CFG.board.apply(100);
   applyBg(null);applyUI();applyFlags();applyTrip();resolveQuality();updateQualityUI();bgStatus();
-  buildColors();buildUIColors();buildPresets();speedUI();save();
+  buildColors();buildUIColors();buildPresets();save();
   if(gameStarted&&!isGuest())reset();
-  toast('НАСТРОЙКИ СБРОШЕНЫ');
+  flash('settings-reset','good');
 });
+
+function soloUI(){
+  const a=$('solo-mode-normal'),b=$('solo-mode-zen');
+  if(a)a.classList.toggle('active',!soloZen);
+  if(b)b.classList.toggle('active',soloZen);
+  const st=$('solo-start');
+  if(st){st.textContent=soloZen?'☯ НАЧАТЬ МЕДИТАЦИЮ':'▶ НАЧАТЬ ИГРУ';st.classList.toggle('zen',soloZen);}
+}
+function setSoloZen(v){soloZen=v;soloUI();save();}
+function openSolo(){soloUI();nextDropAt=0;show('solo-modal',true);}
+function closeSolo(){show('solo-modal',false);armDrop();}
+on('solo-mode-normal','click',()=>setSoloZen(false));
+on('solo-mode-zen','click',()=>setSoloZen(true));
+on('solo-close','click',closeSolo);
+on('solo-start','click',()=>{closeSolo();startSingle();});
+
 function buildPresets(){
   const box=$('theme-presets');if(!box)return;box.innerHTML='';
   PRESETS.forEach(([name,a,a2])=>{
     const b=document.createElement('button');
     b.className='swatch'+(UI.accent.toLowerCase()===a?' active':'');
     b.innerHTML='<i style="background:'+(name==='TRIP'?'linear-gradient(90deg,#ff004c,#ffe600,#3cff00,#00e5ff,#ff00d0)':a)+'"></i>'+name;
-    b.addEventListener('click',()=>{UI.accent=a;UI.accent2=a2;trip=(name==='TRIP');applyUI();applyTrip();buildUIColors();buildPresets();save();sfx('ui');if(trip)toast('TRIP: РАДУГА ВЕЗДЕ','good');});
+    b.addEventListener('click',()=>{UI.accent=a;UI.accent2=a2;trip=(name==='TRIP');applyUI();applyTrip();buildUIColors();buildPresets();save();});
     box.appendChild(b);
   });
 }
@@ -550,33 +630,33 @@ function buildColors(){
   });
 }
 
-/* ================= МОДАЛКИ ================= */
 function openSettings(){
   if(gameStarted&&!isGuest()&&!gameOver){settingsFromGame=true;settingsPrevPaused=isPaused;if(!isPaused){isPaused=true;pauseBtn();sendState(true);}}
   else settingsFromGame=false;
-  nextDropAt=0;show('settings-modal',true);sfx('ui');
+  nextDropAt=0;show('settings-modal',true);
 }
 function closeSettings(){
   show('settings-modal',false);
   if(settingsFromGame){isPaused=settingsPrevPaused;pauseBtn();sendState(true);settingsFromGame=false;}
-  armDrop();
+  armDrop();fitBoard();
 }
+function openLeaders(){show('leaders-modal',true);nextDropAt=0;fetchLB();}
+function closeLeaders(){show('leaders-modal',false);armDrop();}
 on('btn-settings','click',openSettings);
 on('settings-toggle','click',openSettings);
 on('settings-close','click',closeSettings);
-on('btn-leaders','click',()=>{show('leaders-modal',true);nextDropAt=0;fetchLB();sfx('ui');});
-on('side-leaders','click',()=>{show('leaders-modal',true);nextDropAt=0;fetchLB();sfx('ui');});
-on('leaders-close','click',()=>{show('leaders-modal',false);armDrop();});
+on('btn-leaders','click',openLeaders);
+on('leaders-close','click',closeLeaders);
 function openMp(){show('mp-modal',true);nextDropAt=0;lobbyUI();}
 function closeMp(){if(channel)leaveRoom();show('mp-modal',false);armDrop();}
 on('mp-close','click',closeMp);
-on('btn-multiplayer','click',()=>{sfx('ui');openMp();});
-on('mp-tab-local','click',()=>{$('mp-tab-local').classList.add('active');$('mp-tab-online').classList.remove('active');show('mp-pane-local',true);show('mp-pane-online',false);sfx('ui');});
-on('mp-tab-online','click',()=>{$('mp-tab-online').classList.add('active');$('mp-tab-local').classList.remove('active');show('mp-pane-online',true);show('mp-pane-local',false);sfx('ui');if(!db)mpStatus('ОНЛАЙН НЕДОСТУПЕН. ИГРАЙ ЛОКАЛЬНО.','bad');});
-on('local-mode-coop','click',()=>{localMode='coop';$('local-mode-coop').classList.add('active');$('local-mode-battle').classList.remove('active');sfx('ui');});
-on('local-mode-battle','click',()=>{localMode='battle';$('local-mode-battle').classList.add('active');$('local-mode-coop').classList.remove('active');sfx('ui');});
-on('online-mode-coop','click',()=>{if(myRole==='guest')return;onlineMode='coop';lobbyUI();sfx('ui');});
-on('online-mode-battle','click',()=>{if(myRole==='guest')return;onlineMode='battle';lobbyUI();sfx('ui');});
+on('btn-multiplayer','click',openMp);
+on('mp-tab-local','click',()=>{$('mp-tab-local').classList.add('active');$('mp-tab-online').classList.remove('active');show('mp-pane-local',true);show('mp-pane-online',false);});
+on('mp-tab-online','click',()=>{$('mp-tab-online').classList.add('active');$('mp-tab-local').classList.remove('active');show('mp-pane-online',true);show('mp-pane-local',false);if(!db)mpStatus('ОНЛАЙН НЕДОСТУПЕН. ИГРАЙ ЛОКАЛЬНО.','bad');});
+on('local-mode-coop','click',()=>{localMode='coop';$('local-mode-coop').classList.add('active');$('local-mode-battle').classList.remove('active');});
+on('local-mode-battle','click',()=>{localMode='battle';$('local-mode-battle').classList.add('active');$('local-mode-coop').classList.remove('active');});
+on('online-mode-coop','click',()=>{if(myRole==='guest')return;onlineMode='coop';lobbyUI();});
+on('online-mode-battle','click',()=>{if(myRole==='guest')return;onlineMode='battle';lobbyUI();});
 function lpUI(){
   $('lp-val').textContent=lobbyPlayers;
   $('lp-cols').textContent=coopCols(lobbyPlayers);
@@ -584,8 +664,8 @@ function lpUI(){
   $('lp-minus').disabled=myRole==='guest'||lobbyPlayers<=2;
   $('lp-plus').disabled=myRole==='guest'||lobbyPlayers>=MAX_LOBBY;
 }
-on('lp-minus','click',()=>{if(myRole==='guest')return;lobbyPlayers=Math.max(2,lobbyPlayers-1);hostLobby();sfx('ui');});
-on('lp-plus','click',()=>{if(myRole==='guest')return;lobbyPlayers=Math.min(MAX_LOBBY,lobbyPlayers+1);hostLobby();sfx('ui');});
+on('lp-minus','click',()=>{if(myRole==='guest')return;lobbyPlayers=Math.max(2,lobbyPlayers-1);hostLobby();});
+on('lp-plus','click',()=>{if(myRole==='guest')return;lobbyPlayers=Math.min(MAX_LOBBY,lobbyPlayers+1);hostLobby();});
 function hostLobby(){
   seatCount=lobbyPlayers;
   guestConn=Array.from({length:seatCount-1},(_,i)=>!!guestConn[i]);
@@ -595,7 +675,6 @@ function hostLobby(){
 }
 function sendCfg(){if(channel&&myRole==='host'){try{channel.send({type:'broadcast',event:'cfg',payload:{n:seatCount}});}catch(e){}}}
 
-/* ================= НИКИ / АДМИН / ПАСХАЛКА ================= */
 function syncNickInput(src){
   if(account){src.value=account.login;return;}
   const v=src.value,o=$('player-nick'),m=$('menu-nick');
@@ -607,7 +686,7 @@ function syncNickInput(src){
 }
 on('player-nick','input',e=>syncNickInput(e.target));
 on('menu-nick','input',e=>syncNickInput(e.target));
-on('menu-nick','keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('btn-play').click();}});
+on('menu-nick','keydown',e=>{if(e.key==='Enter'){e.preventDefault();openSolo();}});
 function syncNicks(){
   if(!isOnline())return;
   if(isGuest())matchNicks[mySeat]=nick();
@@ -615,36 +694,42 @@ function syncNicks(){
   battleHud();
 }
 on('easter-egg-trigger','click',e=>{
-  e.currentTarget.blur();sfx('ui');
+  e.currentTarget.blur();
   if(eggOpen){eggOpen=false;eggClicks=0;heartClicks=0;show('credits-panel',false);show('final-credit',false);fitStage('menu-stage');return;}
   if(eggClicks<13)eggClicks++;
-  if(eggClicks===13){eggOpen=true;show('credits-panel',true);fitStage('menu-stage');sfx('level');}
+  if(eggClicks===13){eggOpen=true;show('credits-panel',true);fitStage('menu-stage');}
 });
-on('heart-trigger','click',()=>{if(!eggOpen)return;if(heartClicks<6)heartClicks++;sfx('rotate');if(heartClicks===6){show('final-credit',true);fitStage('menu-stage');sfx('win');}});
-on('admin-clear','click',()=>{if(!isAdmin()||isGuest()||isBattle()||!boards.length)return;boards[0]=mkBoard(boards[0][0].length);boardDirty=true;score+=100;stats();sendState(true);sfx('line');});
-on('admin-squares','click',()=>{if(!isAdmin()||isGuest())return;cheat2x5=!cheat2x5;$('admin-squares').textContent=cheat2x5?'ВЫКЛЮЧИТЬ ЧИТЫ':'ФИГУРА 2x5';sfx('ui');});
+on('heart-trigger','click',()=>{if(!eggOpen)return;if(heartClicks<6)heartClicks++;if(heartClicks===6){show('final-credit',true);fitStage('menu-stage');}});
+on('admin-clear','click',()=>{
+  if(!isAdmin()||isGuest()||isBattle()||!boards.length)return;
+  boards[0]=mkBoard(boards[0][0].length);boardDirty=true;score+=100;stats();sendState(true);flash('admin-clear','good');
+});
+on('admin-squares','click',()=>{
+  if(!isAdmin()||isGuest())return;
+  cheat2x5=!cheat2x5;
+  $('admin-squares').textContent=cheat2x5?'ВЫКЛЮЧИТЬ ЧИТЫ':'ФИГУРА 2x5';
+});
 on('admin-apply-score','click',async()=>{
   if(!isAdmin())return;
-  if(!db){toast('БАЗА НЕДОСТУПНА','bad');return;}
+  if(!db){adminStatus('БАЗА НЕДОСТУПНА','bad');return;}
   const t=clean($('admin-target-nick').value),v=parseInt($('admin-set-score').value);
-  if(!t||isNaN(v)){toast('ВВЕДИ НИК И ОЧКИ','bad');return;}
+  if(!t||isNaN(v)){adminStatus('ВВЕДИ НИК И ОЧКИ','bad');return;}
   try{
     const{data}=await db.from('leaderboard').select('score').eq('name',t).maybeSingle();
     if(data)await db.from('leaderboard').update({score:v}).eq('name',t);
     else await db.from('leaderboard').insert({name:t,score:v});
-    fetchLB();toast('ОЧКИ '+v+' → '+t,'good');sfx('level');
-  }catch(e){toast('ОШИБКА БАЗЫ','bad');}
+    fetchLB();adminStatus('ОЧКИ '+v+' → '+t,'good');
+  }catch(e){adminStatus('ОШИБКА БАЗЫ','bad');}
 });
 on('admin-apply-nick','click',async()=>{
   if(!isAdmin())return;
-  if(!db){toast('БАЗА НЕДОСТУПНА','bad');return;}
+  if(!db){adminStatus('БАЗА НЕДОСТУПНА','bad');return;}
   const t=clean($('admin-target-nick').value),n=clean($('admin-new-nick').value);
-  if(!t||!n){toast('ВВЕДИ ОБА НИКА','bad');return;}
-  try{await db.from('leaderboard').update({name:n}).eq('name',t);fetchLB();toast(t+' → '+n,'good');}
-  catch(e){toast('ОШИБКА БАЗЫ','bad');}
+  if(!t||!n){adminStatus('ВВЕДИ ОБА НИКА','bad');return;}
+  try{await db.from('leaderboard').update({name:n}).eq('name',t);fetchLB();adminStatus(t+' → '+n,'good');}
+  catch(e){adminStatus('ОШИБКА БАЗЫ','bad');}
 });
 
-/* ================= ЛИДЕРБОРД ================= */
 function setLb(m){
   lbMode=m;
   [['lb-tab-single','single'],['lb-tab-coop','coop'],['lb-tab-battle','battle'],['mlb-tab-single','single'],['mlb-tab-coop','coop'],['mlb-tab-battle','battle']]
@@ -682,6 +767,7 @@ async function fetchLB(){
   }catch(e){localFallback();}
 }
 async function subSingle(v){
+  if(zen)return;
   if(v<=0)return;
   const name=nick(),p=getLocal('single');
   if(!p||v>p.score)setLocal('single',{name,score:v});
@@ -728,7 +814,6 @@ async function subBattle(){
   }catch(e){}
 }
 
-/* ================= РАСКЛАДКА ================= */
 function layout(){
   if(isBattle()){boards=[mkBoard(BATTLE_COLS),mkBoard(BATTLE_COLS)];canvas.width=BATTLE_COLS*BLOCK*2+BATTLE_GAP;}
   else if(isCoop()){const c=isOnline()?coopCols(seatCount):COOP_COLS;boards=[mkBoard(c)];canvas.width=c*BLOCK;}
@@ -744,14 +829,18 @@ function fitStage(id){
   s.style.transform='scale('+Math.min(1,(innerWidth-16)/w,(innerHeight-16)/h)+')';
 }
 function fitBoard(){
-  const touch=matchMedia(TOUCH_MQ).matches,aspect=canvas.width/canvas.height;
+  if(!canvas.height)return;
+  const touch=matchMedia(TOUCH_MQ).matches;
+  const aspect=canvas.width/canvas.height;
   let aw,ah;
   if(touch){
     let used=0;
-    ['mode-chip','battle-hud','boss-hud','mobile-controls','mp-pads','side-panel'].forEach(id=>{const e=$(id);if(e&&e.offsetParent)used+=e.offsetHeight;});
+    ['top-bar','mode-chip','battle-hud','boss-hud','mobile-controls','mp-pads','side-panel'].forEach(id=>{
+      const e=$(id);if(e&&e.offsetParent)used+=e.offsetHeight;
+    });
     used+=26;
-    ah=Math.max(170,innerHeight-used);
-    aw=innerWidth-12;
+    ah=Math.max(150,innerHeight-used);
+    aw=Math.max(110,innerWidth-12);
   }else{
     const lb=$('lb-panel'),sb=$('side-panel'),c=$('game-center');
     const lw=(lb&&lb.offsetParent)?lb.offsetWidth:200,sw=(sb&&sb.offsetParent)?sb.offsetWidth:180;
@@ -760,14 +849,15 @@ function fitBoard(){
     if(c)[...c.children].forEach(e=>{if(e.id!=='game-area'&&e.offsetParent)other+=e.offsetHeight+8;});
     ah=innerHeight-24-24-(other||44)-12;
   }
-  ah=Math.max(150,ah);aw=Math.max(130,aw);
-  const h=Math.min(ah,aw/aspect),w=h*aspect;
+  ah=Math.max(140,ah);aw=Math.max(110,aw);
+  const scale=touch?Math.min(1,Math.max(.55,(Number(boardScale)||100)/100)):1;
+  const h=Math.min(ah,aw/aspect)*scale,w=h*aspect;
   canvas.style.width=Math.floor(w)+'px';
   canvas.style.height=Math.floor(h)+'px';
 }
 addEventListener('resize',()=>{fitStage('menu-stage');fitStage('auth-stage');fitBoard();});
+addEventListener('orientationchange',()=>setTimeout(()=>{fitStage('menu-stage');fitStage('auth-stage');fitBoard();},250));
 
-/* ================= ЯДРО ================= */
 function active(i){
   if(i>=seatCount)return false;
   if(mode==='single')return i===0;
@@ -811,15 +901,15 @@ function settle(){
 }
 function endGame(){
   if(gameOver)return;
-  gameOver=true;nextDropAt=0;shake(6,320);sfx('over');
-  if(!isGuest()&&!submitted){submitted=true;if(mode==='single')subSingle(score);else if(isCoop())subCoop(score);}
+  gameOver=true;nextDropAt=0;shake(6,320);
+  if(!zen&&!isGuest()&&!submitted){submitted=true;if(mode==='single')subSingle(score);else if(isCoop())subCoop(score);}
   sendState(true);modeUI();
 }
 function endBattle(force){
   if(battleEnded)return;
   battleEnded=true;gameOver=true;nextDropAt=0;
   battleWinner=(force===0||force===1)?force:(scores[0]===scores[1]?-1:(scores[0]>scores[1]?0:1));
-  shake(6,320);sfx('win');
+  shake(6,320);
   if(!isGuest()&&!submitted){submitted=true;subBattle();}
   battleHud();sendState(true);modeUI();
 }
@@ -829,7 +919,7 @@ function kill(i){
   if(!alive[i])return;
   alive[i]=false;pieces[i]=null;drops[i]=null;next[i]=null;shake(6,300);
   const others=[...Array(seats()).keys()].some(j=>j!==i&&active(j)&&alive[j]);
-  if(others)toast('ИГРОК '+(i+1)+' ВЫБЫЛ','bad');else endGame();
+  if(!others)endGame();
   modeUI();drawNext();sendState(true);
 }
 function spawn(i){
@@ -841,7 +931,7 @@ function spawn(i){
 }
 function lockPiece(i){
   const p=pieces[i];if(!p)return;
-  merge(boardFor(i),p);pieces[i]=null;sfx('lock');
+  merge(boardFor(i),p);pieces[i]=null;
   settle();clearLines(boardIdx(i),i);spawn(i);armDrop();
 }
 function stepGravity(){
@@ -852,7 +942,7 @@ function stepGravity(){
     if(collide(p)){p.y--;landed.push(i);}
   }
   if(!landed.length)return;
-  landed.forEach(i=>{if(pieces[i]){merge(boardFor(i),pieces[i]);pieces[i]=null;sfx('lock');}});
+  landed.forEach(i=>{if(pieces[i]){merge(boardFor(i),pieces[i]);pieces[i]=null;}});
   settle();
   landed.forEach(i=>{if(canPlay(i))clearLines(boardIdx(i),i);});
   landed.forEach(i=>spawn(i));
@@ -862,12 +952,12 @@ function hardDrop(i){
   const p=pieces[i],fy=ghostY(i);
   if(p.type==='RGB'||fy<=p.y||!flags.smooth){
     const l={type:p.type,matrix:p.matrix,x:p.x,y:fy,owner:i};
-    burst(l);shake(5,170);sfx('drop');merge(boardFor(i),l);pieces[i]=null;
+    burst(l);shake(5,170);merge(boardFor(i),l);pieces[i]=null;
     sendFx({t:'land',p:{t:l.type,m:l.matrix,x:l.x,y:l.y},o:i});
     settle();clearLines(boardIdx(i),i);spawn(i);armDrop();return;
   }
   drops[i]={type:p.type,matrix:p.matrix,x:p.x,y:p.y,startY:p.y,animOffset:0,owner:i};
-  pieces[i]=null;spawn(i);sfx('drop');armDrop();
+  pieces[i]=null;spawn(i);armDrop();
 }
 function finishDrop(i,d){
   const l={type:d.type,matrix:d.matrix,x:d.x,y:d.y,owner:i};
@@ -903,20 +993,13 @@ function act(i,a){
   if(!canPlay(i))return;
   if(a==='drop'){hardDrop(i);return;}
   const p=pieces[i];if(!p)return;
-  if(a==='left'||a==='right'){
-    const dx=a==='left'?-1:1;p.x+=dx;
-    if(collide(p))p.x-=dx;else sfx('move');
-  }
+  if(a==='left'||a==='right'){const dx=a==='left'?-1:1;p.x+=dx;if(collide(p))p.x-=dx;}
   else if(a==='rotate'){
     const om=p.matrix,ox=p.x;p.matrix=rotate(p.matrix);
-    for(const k of[0,-1,1,-2,2]){p.x=ox+k;if(!collide(p)){sfx('rotate');return;}}
+    for(const k of[0,-1,1,-2,2]){p.x=ox+k;if(!collide(p))return;}
     p.matrix=om;p.x=ox;
   }
-  else if(a==='down'){
-    p.y++;
-    if(collide(p)){p.y--;lockPiece(i);}
-    else{sfx('move');armDrop();}
-  }
+  else if(a==='down'){p.y++;if(collide(p)){p.y--;lockPiece(i);}else armDrop();}
 }
 function input(t,a){
   if(!gameStarted||gameOver||isPaused||bossPaused||anyModal()||isOpen('main-menu')||isOpen('auth-screen'))return;
@@ -924,7 +1007,6 @@ function input(t,a){
   act(t,a);if(isOnline())sendState(true);
 }
 
-/* ================= БОСС ================= */
 function bossUI(){
   const p=Math.max(0,bossHP/BOSS_HP_MAX*100);
   const a=$('boss-hud-fill'),b=$('boss-modal-fill');
@@ -938,21 +1020,21 @@ function bossModal(){
   show('boss-modal',bossActive&&bossPaused&&!isBattle());
   show('btn-start-boss',!g);show('boss-wait',g);show('boss-hud',bossActive&&!isBattle());
 }
-function checkBoss(){if(isBattle()||isGuest())return;if(!bossActive&&!bossPaused&&score>=bossTarget)triggerBoss();}
+function checkBoss(){if(zen||isBattle()||isGuest())return;if(!bossActive&&!bossPaused&&score>=bossTarget)triggerBoss();}
 function triggerBoss(){
-  if(isGuest()||isBattle())return;
+  if(zen||isGuest()||isBattle())return;
   bossActive=true;bossPaused=true;bossHP=BOSS_HP_MAX;nextDropAt=0;
-  bossUI();bossModal();shake(7,350);sfx('boss');sendFx({t:'boss'});sendState(true);
+  bossUI();bossModal();shake(7,350);sendFx({t:'boss'});sendState(true);fitBoard();
 }
 function startBoss(){
-  if(isGuest()||isBattle())return;
+  if(zen||isGuest()||isBattle())return;
   bossHP=BOSS_HP_MAX;bossActive=true;bossPaused=false;bossBag=[];
   boards[0]=mkBoard(boards[0][0].length);boardDirty=true;
   particles=[];trails=[];flashes=[];pops=[];
   drops=arr(null);pieces=arr(null);next=arr(null);
   for(let i=0;i<seats();i++)if(canPlay(i)){next[i]=newPiece(i);spawn(i);}
   dropInterval=recalc();armDrop();
-  bossUI();bossModal();stats();drawNext();sendState(true);sfx('level');
+  bossUI();bossModal();stats();drawNext();sendState(true);fitBoard();
 }
 function replaceBoss(){
   for(let i=0;i<seats();i++){
@@ -964,7 +1046,6 @@ function replaceBoss(){
 }
 on('btn-start-boss','click',startBoss);
 
-/* ================= ЭФФЕКТЫ ================= */
 function popText(txt,x,y,color){
   if(lowFX)return;
   pops.push({txt,x,y,color,life:1});
@@ -999,25 +1080,26 @@ function clearLines(bi,trig){
   if(isBattle())scores[bi]+=g;
   else{score+=g;playerScores[(trig>=0&&trig<seats())?trig:0]+=g;}
   lines+=n;shake(2+n*1.5,200);
-  sfx(n>=4?'tetris':'line');
   popText('+'+g,offX(bi)+b[0].length*BLOCK/2,lastRow*BLOCK,n>=4?'#ffe600':accent());
   sendFx({t:'clear',rows:fx,s:2+n*1.5,bi});
-  if(!isBattle()){
+  if(!isBattle()&&!zen){
     if(bossActive){
       bossHP-=n*15;bossUI();
       if(bossHP<=0){
         bossActive=false;bossTarget=score+BOSS_AFTER;
         boards[0]=mkBoard(boards[0][0].length);boardDirty=true;armDrop();
-        shake(9,450);toast('BOSS ПОВЕРЖЕН!','good');sfx('win');sendFx({t:'win'});
-        bossModal();replaceBoss();
+        shake(9,450);sendFx({t:'win'});
+        popText('BOSS DOWN',canvas.width/2,canvas.height/2,'#ffe600');
+        bossModal();replaceBoss();fitBoard();
       }
     }else checkBoss();
   }
   const nl=Math.floor(lines/LINES_PER_LEVEL)+1;
-  if(nl!==level){level=nl;sfx('level');toast('УРОВЕНЬ '+level,'good');}
+  if(nl!==level){level=nl;bumpStat('level');if(!zen)bumpStat('speed');}
   dropInterval=recalc();stats();battleHud();
 }
 function recalc(){
+  if(zen)return Math.max(speed.min,speed.start);
   const pr=(lines%LINES_PER_LEVEL)/LINES_PER_LEVEL;
   const t=Math.max(speed.min,speed.start-(level-1)*speed.step);
   return Math.max(speed.min,t*(1-pr*0.25));
@@ -1055,28 +1137,35 @@ function trail(p){
   }));
   if(trails.length>tMax())trails.splice(0,trails.length-tMax());
 }
-function updateParticles(dt){
+function updateParticles(){
   for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=0.3;p.size-=0.6;p.life-=0.03;if(p.life<=0||p.size<=0)particles.splice(i,1);}
   for(let i=trails.length-1;i>=0;i--){const p=trails[i];p.x+=p.vx;p.y+=p.vy;p.life-=0.05;if(p.life<=0)trails.splice(i,1);}
   for(let i=flashes.length-1;i>=0;i--){flashes[i].life-=0.07;if(flashes[i].life<=0)flashes.splice(i,1);}
   for(let i=pops.length-1;i>=0;i--){const p=pops[i];p.y-=0.6;p.life-=0.016;if(p.life<=0)pops.splice(i,1);}
 }
 
-/* ================= HUD ================= */
 function stats(){
   $('score').textContent=isBattle()?scores[0]+':'+scores[1]:score;
   $('lines').textContent=lines;
-  $('level').textContent=level;
+  $('level').textContent=zen?'∞':level;
   $('speed').textContent=Math.round(speed.start/gravityInterval()*100)+'%';
   const cw=$('charge-wrap');
-  if(isBattle()||bossActive)cw.classList.add('hidden');
+  if(zen||isBattle()||bossActive)cw.classList.add('hidden');
   else{
     cw.classList.remove('hidden');
     const prev=bossTarget===FIRST_BOSS?0:bossTarget-BOSS_AFTER;
     $('charge-fill').style.width=Math.round(Math.min(1,Math.max(0,(score-prev)/(bossTarget-prev)))*100)+'%';
   }
 }
-function pauseBtn(){$('pause-btn').textContent=isPaused?'ПРОДОЛЖИТЬ':'ПАУЗА';}
+function pauseBtn(){
+  const b=$('pause-btn');if(b)b.textContent=isPaused?'ПРОДОЛЖИТЬ':'ПАУЗА';
+  const r=$('r-pause');
+  if(r){
+    r.classList.toggle('is-paused',isPaused);
+    r.title=isPaused?'ПРОДОЛЖИТЬ':'ПАУЗА';
+    r.setAttribute('aria-label',isPaused?'Продолжить':'Пауза');
+  }
+}
 function battleHud(){
   $('bh-name-0').textContent=matchNicks[0]||'ИГРОК 1';
   $('bh-name-1').textContent=matchNicks[1]||'ИГРОК 2';
@@ -1096,41 +1185,51 @@ function modeUI(){
   const second=seatCount>1?(own+1)%seatCount:-1;
   show('next-block-2',multi&&second>=0&&second!==own);
   if(second>=0)$('next-title-2').textContent='ИГРОК '+(second+1);
-  show('mp-exit',online);
+  show('mp-exit',online);show('r-exit',online);
   show('mobile-controls',!multi);
   show('mp-pads',multi);
   show('mp-pad-1',multi&&!(online&&isGuest()));
   show('mp-pad-2',multi&&seatCount>=2&&!(online&&!isGuest()));
   show('admin-panel',isAdmin()&&!isGuest()&&!battle);
-  $('restart').disabled=isGuest();
-  $('pause-btn').disabled=isGuest();
-  show('battle-hud',multi);show('boss-hud',bossActive&&!battle);
-  const names={'single':'ОДИНОЧНАЯ ИГРА','coop-local':'КООП · ЛОКАЛЬНО','battle-local':'1 НА 1 · ЛОКАЛЬНО','coop-host':'КООП · ОНЛАЙН · ХОСТ','coop-guest':'КООП · ОНЛАЙН · ГОСТЬ','battle-host':'1 НА 1 · ОНЛАЙН · ХОСТ','battle-guest':'1 НА 1 · ОНЛАЙН · ГОСТЬ'};
+  const g=isGuest();
+  $('restart').disabled=g;$('pause-btn').disabled=g;
+  const rr=$('r-restart'),rp=$('r-pause');
+  if(rr)rr.disabled=g;
+  if(rp)rp.disabled=g;
+  show('battle-hud',multi);show('boss-hud',bossActive&&!battle&&!zen);
+  const names={'single':(zen?'☯ МЕДИТАЦИЯ':'ОДИНОЧНАЯ ИГРА'),'coop-local':'КООП · ЛОКАЛЬНО','battle-local':'1 НА 1 · ЛОКАЛЬНО','coop-host':'КООП · ОНЛАЙН · ХОСТ','coop-guest':'КООП · ОНЛАЙН · ГОСТЬ','battle-host':'1 НА 1 · ОНЛАЙН · ХОСТ','battle-guest':'1 НА 1 · ОНЛАЙН · ГОСТЬ'};
   $('mode-text').textContent=(names[mode]||'ОДИНОЧНАЯ ИГРА')+((mode==='coop-host'||mode==='coop-guest')?' · '+seatCount+' ИГР.':'');
   const mr=$('mode-room');mr.classList.toggle('hidden',!online);mr.textContent=online?roomCode:'';
-  $('mode-dot').className='dot '+(online?(netLost||!partnerConnected?'bad':'good'):'local');
+  $('mode-dot').className='dot '+(online?(netLost||!partnerConnected?'bad':'good'):(zen?'good':'local'));
   stats();battleHud();drawNext();fitBoard();
 }
 function togglePause(){
   if(!gameStarted||gameOver||isGuest()||anyModal()||isOpen('main-menu'))return;
-  isPaused=!isPaused;pauseBtn();sendState(true);sfx('ui');
+  isPaused=!isPaused;pauseBtn();sendState(true);
   if(isPaused)nextDropAt=0;else armDrop();
 }
-on('pause-btn','click',e=>{e.currentTarget.blur();togglePause();});
-on('restart','click',e=>{
-  e.currentTarget.blur();
+function doRestart(){
   if(!gameStarted||isGuest())return;
   if(isOnline()){askRestart();return;}
-  reset();sfx('level');
-});
+  reset();
+}
+on('pause-btn','click',e=>{e.currentTarget.blur();togglePause();});
+on('restart','click',e=>{e.currentTarget.blur();doRestart();});
 on('menu-btn','click',e=>{e.currentTarget.blur();exitMenu();});
+on('r-restart','click',e=>{e.currentTarget.blur();doRestart();});
+on('r-pause','click',e=>{e.currentTarget.blur();togglePause();});
+on('r-leaders','click',e=>{e.currentTarget.blur();openLeaders();});
+on('r-settings','click',e=>{e.currentTarget.blur();openSettings();});
+on('r-menu','click',e=>{e.currentTarget.blur();exitMenu();});
+on('r-exit','click',e=>{e.currentTarget.blur();exitMenu();});
+
 function askRestart(){
   if(pendingRestart)return;
   const need=guestIds.filter((id,i)=>id&&guestConn[i]);
   if(!need.length){reset();broadcastStart();return;}
   pendingRestart=new Set();nextDropAt=0;
   try{channel.send({type:'broadcast',event:'restart-request',payload:{from:myId}});}catch(e){}
-  toast('ЗАПРОС «ЗАНОВО» ОТПРАВЛЕН');
+  flash('restart','good');flash('r-restart','good');
 }
 function answerRestart(ok){
   show('restart-modal',false);armDrop();
@@ -1139,7 +1238,6 @@ function answerRestart(ok){
 on('restart-yes','click',e=>{e.currentTarget.blur();answerRestart(true);});
 on('restart-no','click',e=>{e.currentTarget.blur();answerRestart(false);});
 
-/* ================= РЕНДЕР ================= */
 const tiles=new Map();
 function paint(c,px,py,s,color){
   const u=Math.max(1,Math.round(s/15));
@@ -1287,8 +1385,8 @@ function draw(){
           y+=14;
         }
       }
-      ctx.fillStyle=account?'#b9a3bd':'#ffb000';ctx.font='8px '+F;
-      ctx.fillText(account?'РЕЗУЛЬТАТ В БАЗЕ':'ГОСТЬ · НЕ В БАЗЕ',W/2,y+8);
+      ctx.fillStyle=zen?'#a8ff00':(account?'#b9a3bd':'#ffb000');ctx.font='8px '+F;
+      ctx.fillText(zen?'МЕДИТАЦИЯ · РЕЗУЛЬТАТ НЕ ПИШЕТСЯ':(account?'РЕЗУЛЬТАТ В БАЗЕ':'ГОСТЬ · НЕ В БАЗЕ'),W/2,y+8);
       ctx.fillStyle='#b9a3bd';
       ctx.fillText(isGuest()?'ХОСТ МОЖЕТ НАЧАТЬ ЗАНОВО':'НАЖМИ «ЗАНОВО»',W/2,y+24);
     }
@@ -1327,7 +1425,6 @@ function drawNext(){
   }
 }
 
-/* ================= ЦИКЛ ================= */
 function reset(){
   score=0;scores=[0,0];playerScores=arr(0);alive=arr(true);lines=0;level=1;
   dropInterval=recalc();battleTime=BATTLE_TIME;
@@ -1341,8 +1438,7 @@ function reset(){
   layout();
   for(let i=0;i<seats();i++)if(canPlay(i)){next[i]=newPiece(i);spawn(i);}
   stats();pauseBtn();bossUI();bossModal();modeUI();battleHud();
-  armDrop();                       /* запуск автопадения */
-  draw();
+  armDrop();draw();
 }
 function loop(t){
   rafId=requestAnimationFrame(loop);
@@ -1350,8 +1446,8 @@ function loop(t){
   const dt=Math.min(Math.max(raw,0),100);
   if(trip)advanceTrip(dt);
   if(!gameStarted)return;
-  gravityTick();                   /* автопадение по абсолютному времени */
-  updateShake(dt);updateParticles(dt);
+  gravityTick();
+  updateShake(dt);updateParticles();
   if(isGuest()){
     if(performance.now()-lastStateAt>4000&&!netLost){netLost=true;modeUI();}
     guestDrops(dt);
@@ -1372,45 +1468,45 @@ function loop(t){
 }
 function startMode(m){
   mode=m;
+  zen=(m==='single')?soloZen:false;
   seatCount=(m==='single')?1:(m==='coop-host'?lobbyPlayers:2);
   if(m!=='coop-host'&&m!=='coop-guest')mySeat=0;
   matchNicks=Array.from({length:seatCount},(_,i)=>matchNicks[i]||('Игрок '+(i+1)));
   show('main-menu',false);show('auth-screen',false);show('game-container',true);
-  show('mp-modal',false);show('settings-modal',false);show('leaders-modal',false);show('restart-modal',false);show('profile-modal',false);
+  show('solo-modal',false);show('mp-modal',false);show('settings-modal',false);show('leaders-modal',false);show('restart-modal',false);show('profile-modal',false);
   settingsFromGame=false;gameStarted=true;netLost=false;pendingRestart=null;
   layout();setLb(isBattle()?'battle':(isCoop()?'coop':'single'));reset();
-  if(account)bumpAccount({games:(account.games||0)+1});
-  else toast('ГОСТЬ: РЕЗУЛЬТАТ НЕ В БАЗУ','warn');
+  requestAnimationFrame(()=>{fitBoard();draw();});
+  if(account&&!zen)bumpAccount({games:(account.games||0)+1});
 }
-function exitMenu(){
-  gameStarted=false;nextDropAt=0;leaveRoom();
-  mode='single';seatCount=1;mySeat=0;cfgKnown=false;pendingRestart=null;
-  layout();
-  pieces=[null];drops=[null];next=[null];alive=[true];playerScores=[0];
-  particles=[];trails=[];flashes=[];pops=[];
-  gameOver=false;isPaused=false;bossActive=false;bossPaused=false;
-  shakeTime=0;gc.style.transform='';
-  show('game-container',false);show('restart-modal',false);
-  bossModal();pauseBtn();modeUI();setLb('single');
-  show('main-menu',true);applyAccountUI();fitStage('menu-stage');
-}
-on('btn-play','click',()=>{
+function startSingle(){
   if(!account){
     const n=clean($('menu-nick').value)||'ИГРОК';
     $('player-nick').value=n;
     try{localStorage.setItem('t8-nick',n);}catch(e){}
   }
   matchNicks=[nick(),'Игрок 2'];
-  startMode('single');sfx('level');toast('ИГРА НАЧАЛАСЬ!','good');
-});
+  startMode('single');
+}
+function exitMenu(){
+  gameStarted=false;nextDropAt=0;leaveRoom();
+  mode='single';zen=false;seatCount=1;mySeat=0;cfgKnown=false;pendingRestart=null;
+  layout();
+  pieces=[null];drops=[null];next=[null];alive=[true];playerScores=[0];
+  particles=[];trails=[];flashes=[];pops=[];
+  gameOver=false;isPaused=false;bossActive=false;bossPaused=false;
+  shakeTime=0;gc.style.transform='';
+  show('game-container',false);show('restart-modal',false);show('solo-modal',false);
+  bossModal();pauseBtn();modeUI();setLb('single');
+  show('main-menu',true);applyAccountUI();fitStage('menu-stage');
+}
+on('btn-play','click',openSolo);
 on('mp-start-local','click',()=>{
   if(channel)leaveRoom();
   matchNicks=[clean($('local-nick-1').value)||nick(),clean($('local-nick-2').value)||'Игрок 2'];
   startMode(localMode==='battle'?'battle-local':'coop-local');
-  sfx('level');toast(localMode==='battle'?'БИТВА 1 НА 1!':'КООП НАЧАЛСЯ!','good');
 });
 
-/* ================= ОНЛАЙН ================= */
 function mpStatus(t,k){const n=$('mp-status');if(n){n.textContent=t;n.className='status'+(k?' '+k:'');}}
 function makeCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let o='';for(let i=0;i<4;i++)o+=A[Math.floor(Math.random()*A.length)];return o;}
 const rrow=(role,name,color,conn)=>'<div class="rrow'+(conn?'':' wait')+'" style="border-left-color:'+color+'"><span class="rrole">'+esc(role)+'</span><span class="rname">'+esc(name)+'</span><span class="rstate">'+(conn?'В СЕТИ':'ОЖИДАНИЕ...')+'</span></div>';
@@ -1479,10 +1575,10 @@ function joinChannel(){
       channel.on('broadcast',{event:'restart-request'},()=>{if(myRole==='guest'&&gameStarted){show('restart-modal',true);nextDropAt=0;}});
       channel.on('broadcast',{event:'restart-answer'},({payload})=>{
         if(myRole!=='host'||!payload||!pendingRestart)return;
-        if(!payload.ok){pendingRestart=null;armDrop();toast('ИГРОК ОТКАЗАЛСЯ','bad');return;}
+        if(!payload.ok){pendingRestart=null;armDrop();flash('restart','bad');flash('r-restart','bad');return;}
         pendingRestart.add(payload.from);
         const need=guestIds.filter((id,i)=>id&&guestConn[i]);
-        if(need.every(id=>pendingRestart.has(id))){pendingRestart=null;toast('ВСЕ СОГЛАСНЫ!','good');reset();broadcastStart();}
+        if(need.every(id=>pendingRestart.has(id))){pendingRestart=null;reset();broadcastStart();flash('restart','good');}
       });
       channel.on('broadcast',{event:'full'},({payload})=>{if(myRole==='guest'&&payload&&payload.to===myId){mpStatus('ЛОББИ ЗАНЯТО','bad');leaveRoom();}});
       channel.on('broadcast',{event:'bye'},({payload})=>{if(payload&&payload.from!==myId)partnerLeft(payload.from);});
@@ -1512,9 +1608,8 @@ function presenceSync(){
     partnerConnected=acc.length>0;partnerNick=guestNicks[0]||'';
     syncNicks();sendCfg();
     if(gameStarted&&!isGuest()){
-      if(was&&!partnerConnected){for(let i=1;i<seats();i++){pieces[i]=null;drops[i]=null;next[i]=null;}isPaused=true;nextDropAt=0;pauseBtn();toast('ИГРОКИ ОТКЛЮЧИЛИСЬ','bad');}
+      if(was&&!partnerConnected){for(let i=1;i<seats();i++){pieces[i]=null;drops[i]=null;next[i]=null;}isPaused=true;nextDropAt=0;pauseBtn();}
       if(!was&&partnerConnected){
-        toast('ИГРОК ПОДКЛЮЧИЛСЯ','good');
         for(let i=1;i<seats();i++)if(guestConn[i-1]){alive[i]=true;if(!pieces[i])spawn(i);}
         boardDirty=true;isPaused=false;pauseBtn();armDrop();
       }
@@ -1524,7 +1619,7 @@ function presenceSync(){
     const h=hosts[0]||null,was=partnerConnected;
     partnerConnected=!!h;partnerNick=h?h.nick:'';
     mySeatCalc();syncNicks();
-    if(gameStarted&&was&&!partnerConnected){netLost=true;toast('ХОСТ ОТКЛЮЧИЛСЯ','bad');}
+    if(gameStarted&&was&&!partnerConnected)netLost=true;
   }
   lobbyUI();modeUI();
 }
@@ -1539,7 +1634,7 @@ function partnerLeft(id){
     sendState(true);
   }
   if(isGuest()&&!partnerConnected)netLost=true;
-  toast('ИГРОК ВЫШЕЛ','bad');lobbyUI();modeUI();
+  lobbyUI();modeUI();
 }
 function leaveRoom(){
   if(channel){
@@ -1569,25 +1664,26 @@ on('mp-join','click',async()=>{
 });
 on('mp-code-input','input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');});
 on('mp-code-input','keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('mp-join').click();}});
-async function copyText(t,m){
-  try{await navigator.clipboard.writeText(t);toast(m,'good');}
+async function copyText(t,m,statusFn){
+  const set=statusFn||mpStatus;
+  try{await navigator.clipboard.writeText(t);set(m,'good');}
   catch(e){
-    const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';
+    const a=document.createElement('textarea');a.value=t;a.className='sel';a.style.position='fixed';a.style.opacity='0';
     document.body.appendChild(a);a.select();
-    try{document.execCommand('copy');toast(m,'good');}catch(x){toast('НЕ УДАЛОСЬ СКОПИРОВАТЬ','bad');}
+    try{document.execCommand('copy');set(m,'good');}catch(x){set('НЕ УДАЛОСЬ СКОПИРОВАТЬ','bad');}
     a.remove();
   }
 }
 on('mp-copy-code','click',()=>copyText(roomCode,'КОД СКОПИРОВАН'));
 on('mp-copy-link','click',()=>copyText(location.href.split('#')[0]+'#room='+roomCode,'ССЫЛКА СКОПИРОВАНА'));
 on('mp-leave','click',()=>{leaveRoom();mpStatus('ТЫ ВЫШЕЛ ИЗ ЛОББИ','warn');});
-on('mp-exit','click',()=>{exitMenu();toast('ТЫ ВЫШЕЛ ИЗ ЛОББИ','warn');});
+on('mp-exit','click',()=>{exitMenu();});
 on('mp-start-online','click',()=>{
   if(myRole!=='host'||!partnerConnected)return;
   seatCount=onlineMode==='coop'?lobbyPlayers:2;
   matchNicks=Array.from({length:seatCount},(_,i)=>i===0?nick():(guestNicks[i-1]||('Игрок '+(i+1))));
   startMode(onlineMode==='battle'?'battle-host':'coop-host');
-  broadcastStart();sfx('level');toast('МАТЧ НАЧАЛСЯ!','good');
+  broadcastStart();
 });
 function broadcastStart(){
   if(!channel||isGuest())return;
@@ -1597,6 +1693,7 @@ function broadcastStart(){
 }
 function startGuest(p){
   mode=p.md&&p.md.startsWith('battle')?'battle-guest':'coop-guest';
+  zen=false;
   seatCount=p.seats||2;lobbyPlayers=seatCount;cfgKnown=true;
   lastStateSeq=-1;stateSeq=0;
   matchNicks=Array.from({length:seatCount},(_,i)=>'Игрок '+(i+1));
@@ -1608,7 +1705,7 @@ function startGuest(p){
   particles=[];trails=[];flashes=[];pops=[];
   alive=arr(true);playerScores=arr(0);guestSeq=0;
   applyState(p);syncNicks();setLb(isBattle()?'battle':'coop');lpUI();modeUI();
-  sfx('level');toast('МАТЧ! ТЫ — ИГРОК '+(mySeat+1),'good');
+  requestAnimationFrame(()=>{fitBoard();draw();});
 }
 function buildState(withBoard){
   const st={
@@ -1670,22 +1767,28 @@ function applyFx(f){
   if(!f)return;
   if(f.t==='clear'){
     (f.rows||[]).forEach(r=>explode(r.y,r.c.split('').map(ch=>CHAR_CELLS[ch]||null),f.bi||0));
-    shake(f.s||4,200);sfx('line');
+    shake(f.s||4,200);
   }else if(f.t==='land'&&f.p){
-    burst({type:f.p.t,matrix:f.p.m,x:f.p.x,y:f.p.y,owner:f.o||0});shake(5,170);sfx('drop');
-  }else if(f.t==='boss'){shake(7,350);sfx('boss');}
-  else if(f.t==='win'){shake(9,450);sfx('win');}
+    burst({type:f.p.t,matrix:f.p.m,x:f.p.x,y:f.p.y,owner:f.o||0});shake(5,170);
+  }else if(f.t==='boss'){shake(7,350);}
+  else if(f.t==='win'){shake(9,450);}
 }
-
-/* ================= ВВОД ================= */
 document.addEventListener('keydown',e=>{
   const a=document.activeElement;
   if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(anyModal()){
+    if(isOpen('solo-modal')){
+      if(e.code==='Escape'){e.preventDefault();closeSolo();}
+      else if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();closeSolo();startSingle();}
+      else if(e.code==='ArrowLeft'||e.code==='KeyA'){e.preventDefault();setSoloZen(false);}
+      else if(e.code==='ArrowRight'||e.code==='KeyD'){e.preventDefault();setSoloZen(true);}
+      return;
+    }
     if(e.code==='Escape'){
       e.preventDefault();
       if(isOpen('settings-modal'))closeSettings();
-      else if(isOpen('leaders-modal')){show('leaders-modal',false);armDrop();}
+      else if(isOpen('leaders-modal'))closeLeaders();
       else if(isOpen('profile-modal')){show('profile-modal',false);armDrop();}
       else if(isOpen('mp-modal'))closeMp();
       else if(isOpen('restart-modal'))answerRestart(false);
@@ -1697,7 +1800,10 @@ document.addEventListener('keydown',e=>{
   if(gameOver)return;
   if(e.code==='Digit6'||e.code==='Digit7'){
     secretBuf+=e.code==='Digit6'?'6':'7';
-    if(secretBuf.includes('67')){secretReady=true;secretBuf='';toast('СЕКРЕТНАЯ ФИГУРА!');sfx('level');}
+    if(secretBuf.includes('67')){
+      secretReady=true;secretBuf='';
+      popText('SECRET',canvas.width/2,canvas.height/2,'#ffe600');
+    }
     if(secretBuf.length>5)secretBuf='';
   }else secretBuf='';
   let t=-1,ac=null;
@@ -1727,7 +1833,6 @@ pad('mob-left',t0,'left',true);pad('mob-right',t0,'right',true);pad('mob-down',t
 pad('m1-left',t1,'left',true);pad('m1-right',t1,'right',true);pad('m1-down',t1,'down',true);pad('m1-rotate',t1,'rotate',false);pad('m1-drop',t1,'drop',false);
 pad('m2-left',t2,'left',true);pad('m2-right',t2,'right',true);pad('m2-down',t2,'down',true);pad('m2-rotate',t2,'rotate',false);pad('m2-drop',t2,'drop',false);
 
-/* ================= БОСС-СПРАЙТ ================= */
 const BOSS_SPRITE=["#..........#","##........##",".##......##.",".##########.","############","##oo####oo##","##oo####oo##","############",".###oooo###.",".##########.","..#.#..#.#.."];
 function bossSprite(){
   const el=$('boss-sprite');if(!el)return;
@@ -1743,29 +1848,23 @@ function bossSprite(){
   el.innerHTML='<svg width="96" height="88" viewBox="0 0 12 11" shape-rendering="crispEdges">'+r+'</svg>';
 }
 
-/* ================= СТАРТ ================= */
 (function init(){
   load();resolveQuality();updateQualityUI();
-  applyUI();applyFlags();applyTrip();
-  buildPresets();buildUIColors();buildColors();bossSprite();speedUI();
-  $('set-ui-opacity').value=uiOpacity;$('val-ui-opacity').textContent=uiOpacity;
+  applyUI();applyFlags();applyTrip();applyPadScale();applyBoardScale();
+  buildPresets();buildUIColors();buildColors();bossSprite();
+  syncSpeedControls();syncShakeControls();syncOpControls();
   $('use-bg-in-board').checked=useBg;
-  $('set-shake-intensity').value=shakeIntensity;$('val-shake').textContent=shakeIntensity;
   $('sql-pre').textContent=SQL;
-  bgStatus();lpUI();layout();pauseBtn();modeUI();lobbyUI();bossModal();fitBoard();
-  setLb('single');updateSoundBtn();
+  bgStatus();lpUI();layout();pauseBtn();modeUI();lobbyUI();bossModal();soloUI();
+  setLb('single');
   if(!db)mpStatus('ОНЛАЙН НЕДОСТУПЕН. ЛОКАЛЬНЫЙ МУЛЬТИПЛЕЕР РАБОТАЕТ.','bad');
-
-  const unlock=()=>{const c=audio();if(c&&c.state==='suspended'){try{c.resume();}catch(e){}}};
-  window.addEventListener('pointerdown',unlock,{once:true});
-  window.addEventListener('keydown',unlock,{once:true});
 
   (async()=>{
     await probeAccounts();
     if(!accountsCloud)show('sql-card',true);
     const ok=await restoreSession();
     applyAccountUI();
-    if(ok){show('auth-screen',false);show('main-menu',true);toast('С ВОЗВРАЩЕНИЕМ, '+nick(),'good');}
+    if(ok){show('auth-screen',false);show('main-menu',true);}
     else{
       setAuthMode('login');
       if(!accountsCloud)authStatus(db?'НЕТ ТАБЛИЦЫ АККАУНТОВ — ЛОКАЛЬНО':'ОФФЛАЙН — ЛОКАЛЬНЫЕ АККАУНТЫ','warn');
