@@ -767,19 +767,21 @@ async function fetchLB(){
   }catch(e){localFallback();}
 }
 async function subSingle(v){
-  if(zen)return;
-  if(v<=0)return;
+  if(zen||v<=0)return;
   const name=nick(),p=getLocal('single');
   if(!p||v>p.score)setLocal('single',{name,score:v});
   if(!account)return;
-  if((account.best_score||0)<v)bumpAccount({best_score:v});
-  if(!db)return;
-  try{
-    const{data}=await db.from('leaderboard').select('score').eq('name',name).maybeSingle();
-    if(data){if(v>data.score)await db.from('leaderboard').update({score:v}).eq('name',name);}
-    else await db.from('leaderboard').insert({name,score:v});
-    if(lbMode==='single')fetchLB();
-  }catch(e){}
+
+  await bumpAccount({best_score:v});
+
+  if(db){
+    try{
+      const{data}=await db.from('leaderboard').select('score').eq('name',name).maybeSingle();
+      if(data){if(v>data.score)await db.from('leaderboard').update({score:v}).eq('name',name);}
+      else await db.from('leaderboard').insert({name,score:v});
+    }catch(e){}
+  }
+  if(lbMode==='single')fetchLB();
 }
 async function subCoop(v){
   if(seatCount>2)return;
