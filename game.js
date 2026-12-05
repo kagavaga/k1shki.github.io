@@ -10,7 +10,7 @@ const $=id=>document.getElementById(id);
 const on=(id,ev,fn)=>{const n=$(id);if(n)n.addEventListener(ev,fn);};
 const show=(id,v)=>{const n=$(id);if(n)n.classList.toggle('hidden',!v);};
 const isOpen=id=>{const n=$(id);return !!n&&!n.classList.contains('hidden');};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&','<':'<','>':'>','"':'"',"'":''}[c]));
 const SEL_OK='input.sel, textarea.sel, .sel';
 function selAllowed(node){
 if(!node)return false;
@@ -50,7 +50,6 @@ const clean=v=>String(v||'').replace(/\s+/g,' ').trim();
 const authStatus=(m,k)=>{const n=$('auth-status');if(n){n.textContent=m||'';n.className='status'+(k?' '+k:'');}};
 const profStatus=(m,k)=>{const n=$('prof-status');if(n){n.textContent=m||'';n.className='status'+(k?' '+k:'');}};
 const adminStatus=(m,k)=>{const n=$('admin-status');if(n){n.textContent=m||'';n.className='status'+(k?' '+k:'');}};
-const SQL=`-- Выполни SQL из сообщения (SECURE SCHEMA + ttrizz_unlock_kadaseya) в Supabase.`;
 let account=null,token=null,setupLogin=null,backendReady=false;
 function loadSession(){try{const s=JSON.parse(localStorage.getItem('t8-session')||'null');if(s&&s.login&&s.token)return s;}catch(e){}return null;}
 function saveSession(){try{if(account&&token)localStorage.setItem('t8-session',JSON.stringify({login:account.login,token}));else localStorage.removeItem('t8-session');}catch(e){}}
@@ -145,7 +144,7 @@ if(!l)return authStatus('ВВЕДИ НИК','bad');
 if(!p)return authStatus('ВВЕДИ ПАРОЛЬ','bad');
 authStatus('ПРОВЕРЯЕМ...','warn');
 const r=await rpc('ttrizz_login',{p_login:l,p_password:p});
-if(r.need_setup){setupLogin=r.login;setAuthMode('admin');authStatus(r.is_admin?'ЗАДАЙ ПАРОЛЬ АДМИНА':'АККАУНТ БЕЗ ПАРОЛЯ — ЗАДАЙ НОВЫЙ','warn');return;}
+if(r.need_setup){setupLogin=r.login;setAuthMode('admin');authStatus(r.isAdmin?'ЗАДАЙ ПАРОЛЬ АДМИНА':'АККАУНТ БЕЗ ПАРОЛЯ — ЗАДАЙ НОВЫЙ','warn');return;}
 if(!r.ok)return authStatus(r.error||'ОШИБКА ВХОДА','bad');
 adoptAccount(r);closeAuth();fetchLB();
 }
@@ -189,7 +188,6 @@ on('auth-do-reg','click',doRegister);
 on('auth-do-admin','click',doAdminSetup);
 on('auth-admin-back','click',()=>{setupLogin=null;setAuthMode('login');});
 on('auth-guest','click',()=>{account=null;clearSession();applyAccountUI();closeAuth();});
-on('sql-copy','click',()=>copyText(SQL,'SQL СКОПИРОВАН',authStatus));
 ['au-login','au-pass'].forEach(id=>on(id,'keydown',e=>{if(e.key==='Enter'){e.preventDefault();doLogin();}}));
 ['au-reg-login','au-reg-pass','au-reg-pass2'].forEach(id=>on(id,'keydown',e=>{if(e.key==='Enter'){e.preventDefault();doRegister();}}));
 ['au-adm-pass','au-adm-pass2'].forEach(id=>on(id,'keydown',e=>{if(e.key==='Enter'){e.preventDefault();doAdminSetup();}}));
@@ -345,7 +343,7 @@ const px=pad+x*cell,py=pad+y*cell;
 r+='<rect x="'+px+'" y="'+py+'" width="'+cell+'" height="'+cell+'" fill="'+color+'" stroke="#000"/>';
 r+='<rect x="'+px+'" y="'+py+'" width="'+cell+'" height="1.5" fill="rgba(255,255,255,.5)"/>';
 }
-return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges">'+r+'</svg>';
+return'<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" shape-rendering="crispEdges">'+r+'</svg>';
 }
 const svgPiece=(t,c)=>svgMatrix(SHAPES[t]||BOSS_SHAPES.PLUS,c);
 function applyUI(){
@@ -755,10 +753,10 @@ let h='';
 d.forEach((e,i)=>{
 if(kind==='single'){
 const star=(e.kadaseya||e.kad)?'<span class="lb-star" title="РЕКОРД В РЕЖИМЕ КАДАСЕЯ">✦</span>':'';
-h+='<div class="lrow"><span class="lrank">'+(i+1)+'.</span>'+star+'<span class="lname">'+esc(e.name)+'</span><span class="lscore">'+(Number(e.score)||0)+'</span></div>';
+h+='<div class="lrow"><span class="lrank">'+(i+1)+'. </span>'+star+'<span class="lname">'+esc(e.name)+'</span><span class="lscore">'+(Number(e.score)||0)+'</span></div>';
 }
-else if(kind==='coop')h+='<div class="lrow"><span class="lrank">'+(i+1)+'.</span><div class="lstack"><div class="lline"><span class="lname">'+esc(e.nick1)+'</span><span class="lscore">'+(Number(e.score)||0)+'</span></div><div class="lline"><span class="lname lsub">'+esc(e.nick2)+'</span><span class="ldate">'+fdate(e.played_at)+'</span></div></div></div>';
-else h+='<div class="lrow"><span class="lrank">'+(i+1)+'.</span><span class="lname">'+esc(e.nick)+'</span><span class="lscore">'+wins(e.wins)+'</span></div>';
+else if(kind==='coop')h+='<div class="lrow"><span class="lrank">'+(i+1)+'. </span><div class="lstack"><div class="lline"><span class="lname">'+esc(e.nick1)+'</span><span class="lscore">'+(Number(e.score)||0)+'</span></div><div class="lline"><span class="lname lsub">'+esc(e.nick2)+'</span><span class="ldate">'+fdate(e.played_at)+'</span></div></div></div>';
+else h+='<div class="lrow"><span class="lrank">'+(i+1)+'. </span><span class="lname">'+esc(e.nick)+'</span><span class="lscore">'+wins(e.wins)+'</span></div>';
 });
 lbHTML(h);
 }
@@ -1422,7 +1420,7 @@ if(!cnv||!c)return;
 c.imageSmoothingEnabled=false;
 c.fillStyle=trip?'hsl('+Math.round(tripQ)+',100%,6%)':UI.bg;
 c.fillRect(0,0,cnv.width,cnv.height);
-if(isMulti()){c.save();c.globalAlpha=0.85;c.strokeStyle=ow;c.lineWidth=2;c.strokeRect(1,1,cnv.width-2,cnv.height-2);c.restore();}
+if(isMulti()){c.save();c.globalAlpha=0.85;c.strokeStyle=ow;c.lineWidth=2;c.strokeRect(1,1,cnv.width-2,cnv.height-2);c.restore;}
 if(!p)return;
 const m=p.matrix,s=Math.min(24,Math.floor((cnv.width-12)/m[0].length),Math.floor((cnv.height-12)/m.length));
 const ox=Math.floor((cnv.width-m[0].length*s)/2),oy=Math.floor((cnv.height-m.length*s)/2);
@@ -1858,7 +1856,19 @@ const t0=()=>0,t1=()=>(isOnline()&&isGuest())?-1:0,t2=()=>(isOnline()&&!isGuest(
 pad('mob-left',t0,'left',true);pad('mob-right',t0,'right',true);pad('mob-down',t0,'down',true);pad('mob-rotate',t0,'rotate',false);pad('mob-drop',t0,'drop',false);
 pad('m1-left',t1,'left',true);pad('m1-right',t1,'right',true);pad('m1-down',t1,'down',true);pad('m1-rotate',t1,'rotate',false);pad('m1-drop',t1,'drop',false);
 pad('m2-left',t2,'left',true);pad('m2-right',t2,'right',true);pad('m2-down',t2,'down',true);pad('m2-rotate',t2,'rotate',false);pad('m2-drop',t2,'drop',false);
-const BOSS_SPRITE=["#..........#","##........##",".##......##.",".##########.","############","##oo####oo##","##oo####oo##","############",".###oooo###.",".##########.","..#.#..#.#.."];
+const BOSS_SPRITE=[
+"#..........#",
+"##........##",
+".##......##.",
+".##########.",
+"############",
+"##oo####oo##",
+"##oo####oo##",
+"############",
+".###oooo###.",
+".##########.",
+"..#.#..#.#.."
+];
 function bossSprite(){
 const el=$('boss-sprite');if(!el)return;
 const body=trip?'var(--accent)':PIECE.BOSS;
@@ -1879,13 +1889,12 @@ applyUI();applyFlags();applyTrip();applyPadScale();applyBoardScale();
 buildPresets();buildUIColors();buildColors();buildAdminReset();bossSprite();
 syncSpeedControls();syncShakeControls();syncOpControls();
 $('use-bg-in-board').checked=useBg;
-$('sql-pre').textContent=SQL;
 bgStatus();lpUI();layout();pauseBtn();modeUI();lobbyUI();bossModal();soloUI();
 setLb('single');
 if(!db)mpStatus('ОНЛАЙН НЕДОСТУПЕН. ЛОКАЛЬНЫЙ МУЛЬТИПЛЕЕР РАБОТАЕТ.','bad');
 (async()=>{
 await probeBackend();
-if(!backendReady){show('sql-card',true);authStatus(db?'ВЫПОЛНИ SQL В SUPABASE (СХЕМА ЗАЩИТЫ)':'ОФФЛАЙН — БАЗА НЕДОСТУПНА','warn');}
+if(!backendReady){authStatus(db?'ВЫПОЛНИ SQL В SUPABASE (СХЕМА ЗАЩИТЫ)':'ОФФЛАЙН — БАЗА НЕДОСТУПНА','warn');}
 const ok=backendReady&&await restoreSession();
 applyAccountUI();soloUI();
 if(ok){show('auth-screen',false);show('main-menu',true);}
