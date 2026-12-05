@@ -16,6 +16,7 @@
 <div id="crt-roll"></div>
 <div id="crt-lens"></div>
 
+<!-- ================= АККАУНТ ================= -->
 <div class="screen" id="auth-screen">
   <div class="stage" id="auth-stage">
     <h1 class="logo">TTRIZZ</h1>
@@ -66,6 +67,7 @@
   </div>
 </div>
 
+<!-- ================= МЕНЮ ================= -->
 <div class="screen hidden" id="main-menu">
   <div class="stage" id="menu-stage">
     <h1 class="logo">TTRIZZ</h1>
@@ -112,6 +114,7 @@
   </div>
 </div>
 
+<!-- ================= ИГРА ================= -->
 <div class="game hidden" id="game-container">
 
   <div class="topbar" id="top-bar">
@@ -169,10 +172,16 @@
 
     <div class="pad hidden" id="mobile-controls">
       <button class="pbtn2 p-l" id="mob-left">◀</button>
-      <button class="pbtn2 p-rot" id="mob-rotate">↻</button>
+      <button class="pbtn2 p-rot" id="mob-rotate">
+        <span class="ic-normal">↻</span>
+        <span class="ic-kad"><svg viewBox="0 0 24 24"><path d="M12 3.4l7.6 8.6h-4.3v8.6H8.7V12H4.4z" fill="currentColor"/></svg></span>
+      </button>
       <button class="pbtn2 p-r" id="mob-right">▶</button>
       <button class="pbtn2 p-down" id="mob-down">▼</button>
-      <button class="pbtn2 p-drop fill" id="mob-drop">ПОСТАВИТЬ</button>
+      <button class="pbtn2 p-drop fill" id="mob-drop">
+        <span class="ic-normal">ПОСТАВИТЬ</span>
+        <span class="ic-kad"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M20 3.2V9h-5.8" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></span>
+      </button>
     </div>
 
     <div class="pads hidden" id="mp-pads">
@@ -180,27 +189,27 @@
         <div class="phead">ИГРОК 1</div>
         <div class="pad">
           <button class="pbtn2 p-l" id="m1-left">◀</button>
-          <button class="pbtn2 p-rot" id="m1-rotate">↻</button>
+          <button class="pbtn2 p-rot" id="m1-rotate"><span class="ic-normal">↻</span></button>
           <button class="pbtn2 p-r" id="m1-right">▶</button>
           <button class="pbtn2 p-down" id="m1-down">▼</button>
-          <button class="pbtn2 p-drop fill" id="m1-drop">ПОСТАВИТЬ</button>
+          <button class="pbtn2 p-drop fill" id="m1-drop"><span class="ic-normal">ПОСТАВИТЬ</span></button>
         </div>
       </div>
       <div class="panel mp-pad hidden" id="mp-pad-2">
         <div class="phead p2">ИГРОК 2</div>
         <div class="pad">
           <button class="pbtn2 p-l" id="m2-left">◀</button>
-          <button class="pbtn2 p-rot" id="m2-rotate">↻</button>
+          <button class="pbtn2 p-rot" id="m2-rotate"><span class="ic-normal">↻</span></button>
           <button class="pbtn2 p-r" id="m2-right">▶</button>
           <button class="pbtn2 p-down" id="m2-down">▼</button>
-          <button class="pbtn2 p-drop fill2" id="m2-drop">ПОСТАВИТЬ</button>
+          <button class="pbtn2 p-drop fill2" id="m2-drop"><span class="ic-normal">ПОСТАВИТЬ</span></button>
         </div>
       </div>
     </div>
   </div>
 
   <div class="side" id="side-panel">
-    <div class="panel next-panel">
+    <div class="panel next-panel" id="next-panel">
       <div class="phead" id="next-title-1">NEXT</div>
       <canvas id="next" width="120" height="120"></canvas>
       <div class="hidden" id="next-block-2">
@@ -241,6 +250,7 @@
   </div>
 </div>
 
+<!-- ================= ПРОФИЛЬ ================= -->
 <div class="modal hidden" id="profile-modal">
   <div class="win w-sm">
     <div class="win-head"><span class="win-title">ПРОФИЛЬ</span><button class="x" id="profile-close">×</button><span class="corner"></span></div>
@@ -267,6 +277,7 @@
   </div>
 </div>
 
+<!-- ================= ОДИНОЧНАЯ ИГРА ================= -->
 <div class="modal hidden" id="solo-modal">
   <div class="win w-solo">
     <div class="win-head"><span class="win-title">ОДИНОЧНАЯ ИГРА</span><button class="x" id="solo-close">×</button><span class="corner"></span></div>
@@ -290,12 +301,33 @@
           </span>
           <span class="solo-tag">СПОКОЙНО</span>
         </button>
+        <button class="solo-card kad hidden" id="solo-mode-kadaseya">
+          <span class="solo-head">✦ КАДАСЕЯ</span>
+          <span class="solo-list">
+            <span>НЕТ ГРАВИТАЦИИ: ▼ ОПУСКАЕТ, ▲ ПОДНИМАЕТ</span>
+            <span>«ПОСТАВИТЬ» ТЕПЕРЬ ВРАЩАЕТ ФИГУРУ</span>
+            <span>КЛИК ПО NEXT — ВЫБОР ЛЮБОЙ ФИГУРЫ</span>
+            <span>БОСС И РЕКОРДЫ КАК В ОБЫЧНОЙ</span>
+          </span>
+          <span class="solo-tag">СЕКРЕТ</span>
+        </button>
       </div>
       <button class="btn big wide" id="solo-start">▶ НАЧАТЬ ИГРУ</button>
     </div>
   </div>
 </div>
 
+<!-- ================= ВЫБОР ФИГУРЫ (КАДАСЕЯ) ================= -->
+<div class="modal hidden" id="picker-modal">
+  <div class="win w-sm">
+    <div class="win-head"><span class="win-title">ВЫБОР ФИГУРЫ</span><button class="x" id="picker-close">×</button><span class="corner"></span></div>
+    <div class="win-body">
+      <div class="picker-grid" id="picker-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= НАСТРОЙКИ ================= -->
 <div class="modal hidden" id="settings-modal">
   <div class="win">
     <div class="win-head"><span class="win-title">НАСТРОЙКИ</span><button class="x" id="settings-close">×</button><span class="corner"></span></div>
@@ -331,10 +363,10 @@
         </div>
         <div class="pad pad-preview" id="pad-preview">
           <span class="pbtn2 p-l">◀</span>
-          <span class="pbtn2 p-rot">↻</span>
+          <span class="pbtn2 p-rot"><span class="ic-normal">↻</span></span>
           <span class="pbtn2 p-r">▶</span>
           <span class="pbtn2 p-down">▼</span>
-          <span class="pbtn2 p-drop fill">ПОСТАВИТЬ</span>
+          <span class="pbtn2 p-drop fill"><span class="ic-normal">ПОСТАВИТЬ</span></span>
         </div>
       </div>
 
@@ -411,6 +443,7 @@
   </div>
 </div>
 
+<!-- ================= ЛИДЕРЫ ================= -->
 <div class="modal hidden" id="leaders-modal">
   <div class="win">
     <div class="win-head"><span class="win-title">ЛИДЕРЫ</span><button class="x" id="leaders-close">×</button><span class="corner"></span></div>
@@ -426,6 +459,7 @@
   </div>
 </div>
 
+<!-- ================= МУЛЬТИПЛЕЕР ================= -->
 <div class="modal hidden" id="mp-modal">
   <div class="win w-mp">
     <div class="win-head"><span class="win-title">МУЛЬТИПЛЕЕР</span><button class="x" id="mp-close">×</button><span class="corner"></span></div>
@@ -478,6 +512,7 @@
   </div>
 </div>
 
+<!-- ================= РЕСТАРТ ================= -->
 <div class="modal top hidden" id="restart-modal">
   <div class="win w-sm">
     <div class="win-head"><span class="win-title">ЗАНОВО?</span><span class="corner"></span></div>
@@ -488,6 +523,7 @@
   </div>
 </div>
 
+<!-- ================= БОСС ================= -->
 <div class="modal top hidden" id="boss-modal">
   <div class="win w-sm">
     <div class="win-head"><span class="win-title">!! BOSS !!</span><span class="corner"></span></div>
