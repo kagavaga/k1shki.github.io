@@ -4,6 +4,7 @@ const SUPABASE_ANON_KEY='sb_publishable_7B-N_d0iNJJzT_0VfZxN_w_lBuo5zLD';
 const ADMIN_LOGIN='ADM1N';
 const KAD_NAMES=['kadaseya','кадасея'];
 const KAD_SCORE=666666;
+const NET_TIMEOUT=12000;
 let db=null;
 try{if(window.supabase&&window.supabase.createClient)db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);}catch(e){db=null;}
 const $=id=>document.getElementById(id);
@@ -46,27 +47,76 @@ const el=$(id);if(!el)return;
 el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');
 setTimeout(()=>el.classList.remove('bump'),640);
 }
+function busy(id,on,label){
+const b=$(id);if(!b)return;
+if(on){b.dataset.txt=b.textContent;b.disabled=true;b.textContent=label||'...';}
+else{b.disabled=false;if(b.dataset.txt)b.textContent=b.dataset.txt;}
+}
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim();
 const authStatus=(m,k)=>{const n=$('auth-status');if(n){n.textContent=m||'';n.className='status'+(k?' '+k:'');}};
 const profStatus=(m,k)=>{const n=$('prof-status');if(n){n.textContent=m||'';n.className='status'+(k?' '+k:'');}};
 const adminStatus=(m,k)=>{const n=$('admin-status');if(n){n.textContent=m||'';n.className='status'+(k?' '+k:'');}};
-let account=null,token=null,setupLogin=null,backendReady=false;
+let account=null,token=null,setupLogin=null,backendReady=false,bootPromise=null,banMsg='';
 function loadSession(){try{const s=JSON.parse(localStorage.getItem('t8-session')||'null');if(s&&s.login&&s.token)return s;}catch(e){}return null;}
 function saveSession(){try{if(account&&token)localStorage.setItem('t8-session',JSON.stringify({login:account.login,token}));else localStorage.removeItem('t8-session');}catch(e){}}
 function clearSession(){token=null;try{localStorage.removeItem('t8-session');}catch(e){}}
-async function rpc(fn,args){
-if(!db)return{ok:false,error:'НЕТ СВЯЗИ С БАЗОЙ'};
+function cacheAccount(){try{if(account)localStorage.setItem('t8-account',JSON.stringify(account));else localStorage.removeItem('t8-account');}catch(e){}}
+function loadCachedAccount(){try{const a=JSON.parse(localStorage.getItem('t8-account')||'null');if(a&&a.login)return a;}catch(e){}return null;}
+function cacheBackend(v){try{localStorage.setItem('t8-backend',v?'1':'0');}catch(e){}}
+function loadCachedBackend(){try{return localStorage.getItem('t8-backend')==='1';}catch(e){return false;}}
+async function rpc(fn,args,opt){
+if(!db)return{ok:false,error:'НЕТ СВЯЗИ С БАЗОЙ',offline:true};
+const tries=(opt&&opt.tries)||2;
+const timeout=(opt&&opt.timeout)||NET_TIMEOUT;
+for(let a=0;a<tries;a++){
+const ctrl=new AbortController();
+const t=setTimeout(()=>ctrl.abort(),timeout);
 try{
-const{data,error}=await db.rpc(fn,args||{});
+const{data,error}=await db.rpc(fn,args||{}).abortSignal(ctrl.signal);
+clearTimeout(t);
 if(error)return{ok:false,error:error.message||'ОШИБКА ЗАПРОСА',code:error.code};
-return data||{ok:false,error:'ПУСТОЙ ОТВЕТ'};
-}catch(e){return{ok:false,error:'СЕТЬ НЕДОСТУПНА'};}
+const out=data||{ok:false,error:'ПУСТОЙ ОТВЕТ'};
+if(out&&out.banned===true&&fn!=='ttrizz_admin_ban'&&fn!=='ttrizz_admin_bans')forceBanLogout(out.error);
+return out;
+}catch(e){
+clearTimeout(t);
+if(a+1<tries){await new Promise(r=>setTimeout(r,350));continue;}
+return{ok:false,error:'СЕТЬ НЕДОСТУПНА',offline:true};
 }
-async function probeBackend(){
-if(!db){backendReady=false;return;}
-const r=await rpc('ttrizz_session',{p_login:'',p_token:''});
-backendReady=!(r&&r.code==='PGRST202');
 }
+}
+async function q(builder){
+const c=new AbortController();
+const t=setTimeout(()=>c.abort(),NET_TIMEOUT);
+try{return await builder.abortSignal(c.signal);}
+finally{clearTimeout(t);}
+}
+function bootstrap(){
+if(bootPromise)return bootPromise;
+bootPromise=(async()=>{
+const s=loadSession();
+if(s){
+const ca=loadCachedAccount();
+if(ca&&ca.login===s.login){account=ca;token=s.token;applyAccountUI();show('auth-screen',false);show('main-menu',true);}
+const r=await rpc('ttrizz_session',{p_login:s.login,p_token:s.token},{tries:2});
+if(r.code==='PGRST202')backendReady=false;
+else if(!r.offline)backendReady=true;
+if(r.ok){account=Object.assign({},r.account,{src:'cloud'});token=s.token;saveSession();cacheAccount();}
+else if(!r.offline&&r.code!=='PGRST202'){account=null;clearSession();cacheAccount();}
+}else{
+const r=await rpc('ttrizz_session',{p_login:'',p_token:''},{tries:1,timeout:8000});
+if(r.code==='PGRST202')backendReady=false;
+else if(!r.offline)backendReady=true;
+}
+cacheBackend(backendReady);
+applyAccountUI();soloUI();
+if(banMsg){openAuth();authStatus(banMsg,'bad');}
+else if(!backendReady&&db)authStatus('ВЫПОЛНИ SQL В SUPABASE (СХЕМА ЗАЩИТЫ)','warn');
+return backendReady;
+})();
+return bootPromise;
+}
+setInterval(()=>{if(!db||document.hidden||!backendReady)return;rpc('ttrizz_session',{p_login:'',p_token:''},{tries:1,timeout:8000});},240000);
 const isAdmin=()=>!!(account&&account.is_admin&&account.login===ADMIN_LOGIN);
 function nick(){
 if(account)return account.login;
@@ -87,7 +137,7 @@ if(kadaseyaUnlocked())return;
 try{localStorage.setItem('t8-kadaseya','1');}catch(e){}
 if(account){
 const r=await rpc('ttrizz_unlock_kadaseya',{p_login:account.login,p_token:token});
-if(r.ok&&r.account){account=Object.assign({},account,r.account);applyAccountUI();}
+if(r.ok&&r.account){account=Object.assign({},account,r.account);cacheAccount();applyAccountUI();}
 }
 soloUI();
 }
@@ -135,51 +185,67 @@ function closeAuth(){show('auth-screen',false);show('main-menu',true);fitStage('
 function adoptAccount(r){
 account=Object.assign({},r.account,{src:'cloud'});
 if(r.token)token=r.token;
-saveSession();applyAccountUI();
+banMsg='';
+saveSession();cacheAccount();applyAccountUI();
 }
 async function doLogin(){
-if(!backendReady)return authStatus('СНАЧАЛА ВЫПОЛНИ SQL В SUPABASE','bad');
 const l=clean($('au-login').value),p=$('au-pass').value||'';
 if(!l)return authStatus('ВВЕДИ НИК','bad');
 if(!p)return authStatus('ВВЕДИ ПАРОЛЬ','bad');
+busy('auth-do-login',true,'ПОДКЛЮЧАЕМСЯ...');
 authStatus('ПРОВЕРЯЕМ...','warn');
-const r=await rpc('ttrizz_login',{p_login:l,p_password:p});
+const wake=setTimeout(()=>authStatus('БАЗА ПРОСЫПАЕТСЯ · ЕЩЁ НЕМНОГО...','warn'),3500);
+const r=await rpc('ttrizz_login',{p_login:l,p_password:p},{tries:2,timeout:15000});
+clearTimeout(wake);busy('auth-do-login',false);
+if(r.banned)return authStatus(r.error||'АККАУНТ ЗАБАНЕН','bad');
+if(r.code==='PGRST202'){backendReady=false;cacheBackend(false);return authStatus('ВЫПОЛНИ SQL В SUPABASE','bad');}
+if(r.offline)return authStatus('НЕТ СВЯЗИ С БАЗОЙ · ПОВТОРИ','bad');
 if(r.need_setup){setupLogin=r.login;setAuthMode('admin');authStatus(r.isAdmin?'ЗАДАЙ ПАРОЛЬ АДМИНА':'АККАУНТ БЕЗ ПАРОЛЯ — ЗАДАЙ НОВЫЙ','warn');return;}
 if(!r.ok)return authStatus(r.error||'ОШИБКА ВХОДА','bad');
-adoptAccount(r);closeAuth();fetchLB();
+backendReady=true;cacheBackend(true);
+adoptAccount(r);closeAuth();fetchLB(true);
 }
 async function doRegister(){
-if(!backendReady)return authStatus('СНАЧАЛА ВЫПОЛНИ SQL В SUPABASE','bad');
 const l=clean($('au-reg-login').value);
 const p1=$('au-reg-pass').value||'',p2=$('au-reg-pass2').value||'';
 if(p1.length<4)return authStatus('ПАРОЛЬ: МИН. 4 СИМВОЛА','bad');
 if(p1!==p2)return authStatus('ПАРОЛИ НЕ СОВПАДАЮТ','bad');
+busy('auth-do-reg',true,'СОЗДАЁМ...');
 authStatus('СОЗДАЁМ...','warn');
-const r=await rpc('ttrizz_register',{p_login:l,p_password:p1});
+const r=await rpc('ttrizz_register',{p_login:l,p_password:p1},{tries:2,timeout:15000});
+busy('auth-do-reg',false);
+if(r.code==='PGRST202'){backendReady=false;cacheBackend(false);return authStatus('ВЫПОЛНИ SQL В SUPABASE','bad');}
+if(r.offline)return authStatus('НЕТ СВЯЗИ С БАЗОЙ · ПОВТОРИ','bad');
 if(!r.ok)return authStatus(r.error||'ОШИБКА РЕГИСТРАЦИИ','bad');
-adoptAccount(r);closeAuth();fetchLB();
+backendReady=true;cacheBackend(true);
+adoptAccount(r);closeAuth();fetchLB(true);
 }
 async function doAdminSetup(){
-if(!backendReady)return authStatus('СНАЧАЛА ВЫПОЛНИ SQL В SUPABASE','bad');
 const login=setupLogin||ADMIN_LOGIN;
 const p1=$('au-adm-pass').value||'',p2=$('au-adm-pass2').value||'';
 if(p1.length<4)return authStatus('ПАРОЛЬ: МИН. 4 СИМВОЛА','bad');
 if(p1!==p2)return authStatus('ПАРОЛИ НЕ СОВПАДАЮТ','bad');
+busy('auth-do-admin',true,'СОХРАНЯЕМ...');
 authStatus('СОХРАНЯЕМ...','warn');
-const r=await rpc('ttrizz_set_password',{p_login:login,p_password:p1});
+const r=await rpc('ttrizz_set_password',{p_login:login,p_password:p1},{tries:2,timeout:15000});
+busy('auth-do-admin',false);
+if(r.code==='PGRST202'){backendReady=false;cacheBackend(false);return authStatus('ВЫПОЛНИ SQL В SUPABASE','bad');}
+if(r.offline)return authStatus('НЕТ СВЯЗИ С БАЗОЙ · ПОВТОРИ','bad');
 if(!r.ok)return authStatus(r.error||'ОШИБКА','bad');
-setupLogin=null;adoptAccount(r);closeAuth();fetchLB();
-}
-async function restoreSession(){
-const s=loadSession();
-if(!s)return false;
-const r=await rpc('ttrizz_session',{p_login:s.login,p_token:s.token});
-if(!r.ok){clearSession();return false;}
-account=Object.assign({},r.account,{src:'cloud'});token=s.token;return true;
+backendReady=true;cacheBackend(true);
+setupLogin=null;adoptAccount(r);closeAuth();fetchLB(true);
 }
 function doLogout(){
-account=null;clearSession();
+account=null;banMsg='';clearSession();cacheAccount();
 show('profile-modal',false);applyAccountUI();openAuth();
+}
+function forceBanLogout(msg){
+banMsg=msg||'АККАУНТ ЗАБАНЕН';
+account=null;clearSession();cacheAccount();
+if(gameStarted)exitMenu();
+show('profile-modal',false);
+applyAccountUI();openAuth();
+authStatus(banMsg,'bad');
 }
 on('auth-tab-login','click',()=>{setupLogin=null;setAuthMode('login');});
 on('auth-tab-reg','click',()=>{setupLogin=null;setAuthMode('reg');});
@@ -187,7 +253,7 @@ on('auth-do-login','click',doLogin);
 on('auth-do-reg','click',doRegister);
 on('auth-do-admin','click',doAdminSetup);
 on('auth-admin-back','click',()=>{setupLogin=null;setAuthMode('login');});
-on('auth-guest','click',()=>{account=null;clearSession();applyAccountUI();closeAuth();});
+on('auth-guest','click',()=>{account=null;banMsg='';clearSession();cacheAccount();applyAccountUI();closeAuth();});
 ['au-login','au-pass'].forEach(id=>on(id,'keydown',e=>{if(e.key==='Enter'){e.preventDefault();doLogin();}}));
 ['au-reg-login','au-reg-pass','au-reg-pass2'].forEach(id=>on(id,'keydown',e=>{if(e.key==='Enter'){e.preventDefault();doRegister();}}));
 ['au-adm-pass','au-adm-pass2'].forEach(id=>on(id,'keydown',e=>{if(e.key==='Enter'){e.preventDefault();doAdminSetup();}}));
@@ -203,7 +269,7 @@ const r=await rpc('ttrizz_change_password',{p_login:account.login,p_token:token,
 if(!r.ok)return profStatus(r.error||'ОШИБКА','bad');
 $('prof-old').value='';$('prof-new').value='';$('prof-new2').value='';
 profStatus('ПАРОЛЬ ИЗМЕНЁН — ВОЙДИ ЗАНОВО','good');
-clearSession();account=null;applyAccountUI();
+clearSession();account=null;cacheAccount();applyAccountUI();
 });
 const ROWS=20,BLOCK=30,SINGLE_COLS=10,COOP_COLS=20,BATTLE_COLS=10,BATTLE_GAP=20;
 const MAX_LOBBY=10,SIDE_COLS=3,LINES_PER_LEVEL=8,DROP_SPEED=0.05,BATTLE_TIME=120000;
@@ -780,6 +846,59 @@ $('admin-reset-login').value='';$('admin-reset-pass').value='';
 adminStatus('ПАРОЛЬ СБРОШЕН → '+t,'good');
 });
 }
+function renderBanList(list){
+const box=$('admin-ban-list');if(!box)return;
+if(!list||!list.length){box.innerHTML='<div class="hint">БАНОВ НЕТ</div>';return;}
+box.innerHTML=list.map(e=>
+'<div class="ban-row"><span class="ban-nick">'+esc(e.login)+'</span>'+
+'<span class="ban-why">'+esc(e.reason||'БЕЗ ПРИЧИНЫ')+'</span>'+
+'<button class="btn2 sm ban-off" type="button" data-nick="'+esc(e.login)+'">СНЯТЬ</button></div>'
+).join('');
+box.querySelectorAll('.ban-off').forEach(b=>b.addEventListener('click',()=>setBan(b.dataset.nick,false,'')));
+}
+async function loadBanList(){
+if(!isAdmin())return adminStatus('НЕТ ПРАВ','bad');
+busy('admin-ban-list-btn',true,'ЗАГРУЗКА...');
+const r=await rpc('ttrizz_admin_bans',{p_login:account.login,p_token:token});
+busy('admin-ban-list-btn',false);
+if(!r.ok)return adminStatus(r.error||'ОШИБКА','bad');
+renderBanList(r.list);
+adminStatus('БАНОВ: '+((r.list&&r.list.length)||0),'good');
+}
+async function setBan(target,banned,reason){
+if(!isAdmin())return adminStatus('НЕТ ПРАВ','bad');
+const t=clean(target);
+if(!t)return adminStatus('ВВЕДИ НИК','bad');
+if(banned&&!confirm('ЗАБАНИТЬ АККАУНТ «'+t+'»?\nОн не сможет войти и писать результаты.'))return;
+busy('admin-ban-btn',true,'...');busy('admin-unban-btn',true,'...');
+const r=await rpc('ttrizz_admin_ban',{p_login:account.login,p_token:token,p_target:t,p_banned:!!banned,p_reason:clean(reason||'')});
+busy('admin-ban-btn',false);busy('admin-unban-btn',false);
+if(!r.ok)return adminStatus(r.error||'ОШИБКА','bad');
+adminStatus((r.is_banned?'ЗАБАНЕН → ':'РАЗБАНЕН → ')+r.login,r.is_banned?'warn':'good');
+flash('admin-ban-btn',r.is_banned?'bad':'good');
+if(r.is_banned){const n=$('admin-ban-nick');if(n)n.value='';const rs=$('admin-ban-reason');if(rs)rs.value='';}
+loadBanList();
+}
+function buildAdminBan(){
+const panel=$('admin-panel');if(!panel||$('admin-ban-nick'))return;
+const wrap=document.createElement('div');
+wrap.className='ban-box';
+wrap.innerHTML=
+'<div class="ban-title">БАН АККАУНТА</div>'+
+'<input id="admin-ban-nick" class="inp sm sel" placeholder="НИК ИГРОКА" autocomplete="off">'+
+'<input id="admin-ban-reason" class="inp sm sel" placeholder="ПРИЧИНА (НЕОБЯЗАТЕЛЬНО)" autocomplete="off">'+
+'<div class="ban-actions">'+
+'<button id="admin-ban-btn" class="btn2 danger" type="button">ЗАБАНИТЬ</button>'+
+'<button id="admin-unban-btn" class="btn2" type="button">РАЗБАНИТЬ</button>'+
+'</div>'+
+'<button id="admin-ban-list-btn" class="btn2 wide" type="button">СПИСОК БАНОВ</button>'+
+'<div id="admin-ban-list" class="ban-list"></div>';
+panel.appendChild(wrap);
+on('admin-ban-btn','click',()=>setBan($('admin-ban-nick').value,true,$('admin-ban-reason').value));
+on('admin-unban-btn','click',()=>setBan($('admin-ban-nick').value,false,''));
+on('admin-ban-list-btn','click',loadBanList);
+on('admin-ban-nick','keydown',e=>{if(e.key==='Enter'){e.preventDefault();setBan($('admin-ban-nick').value,true,$('admin-ban-reason').value);}});
+}
 function openSettings(){
 if(gameStarted&&!isGuest()&&!gameOver){settingsFromGame=true;settingsPrevPaused=isPaused;if(!isPaused){isPaused=true;pauseBtn();sendState(true);}}
 else settingsFromGame=false;
@@ -896,20 +1015,36 @@ if(n)n.textContent=account?'НЕТ СВЯЗИ · ЛОКАЛЬНО':'ГОСТЬ �
 if(!d){lbHTML('<div class="empty">ПОКА ПУСТО · СЫГРАЙ ПЕРВЫМ!</div>');return;}
 renderLB([d],lbMode);
 }
-async function fetchLB(){
-lbHTML('<div class="empty">ЗАГРУЗКА...</div>');
-const n=$('lb-note');if(n)n.textContent=account?'':'ГОСТЬ · РЕЗУЛЬТАТЫ НЕ В БАЗУ';
+const lbInflight={};
+function lbCacheRead(m){try{const o=JSON.parse(localStorage.getItem('t8-lb-'+m)||'null');if(o&&Array.isArray(o.d))return o;}catch(e){}return null;}
+function lbCacheWrite(m,d){try{localStorage.setItem('t8-lb-'+m,JSON.stringify({t:Date.now(),d:d||[]}));}catch(e){}}
+async function fetchLB(force){
+const m=lbMode;
+const cached=lbCacheRead(m);
+if(cached)renderLB(cached.d,m);
+else lbHTML('<div class="empty">ЗАГРУЗКА...</div>');
+const n=$('lb-note');
+if(n)n.textContent=account?'':'ГОСТЬ · РЕЗУЛЬТАТЫ НЕ В БАЗУ';
 if(!db){localFallback();return;}
+if(lbInflight[m]&&!force)return;
+if(cached&&Date.now()-cached.t<45000&&!force){if(n)n.textContent=(account?'':'ГОСТЬ · ')+'КЭШ · СВЕЖИЙ';return;}
+lbInflight[m]=true;
+if(n&&cached)n.textContent='ОБНОВЛЯЕМ...';
 try{
-if(lbMode==='single'){
-let r=await db.from('leaderboard').select('name, score, kadaseya').order('score',{ascending:false}).limit(20);
-if(r.error)r=await db.from('leaderboard').select('name, score').order('score',{ascending:false}).limit(20);
+let data;
+if(m==='single'){
+let r=await q(db.from('leaderboard').select('name, score, kadaseya').order('score',{ascending:false}).limit(20));
+if(r.error)r=await q(db.from('leaderboard').select('name, score').order('score',{ascending:false}).limit(20));
 if(r.error)throw r.error;
-renderLB(r.data,'single');
+data=r.data;
 }
-else if(lbMode==='coop'){const{data,error}=await db.from('coop_leaderboard').select('nick1, nick2, score, played_at').order('score',{ascending:false}).limit(20);if(error)throw error;renderLB(data,'coop');}
-else{const{data,error}=await db.from('battle_leaderboard').select('nick, wins').order('wins',{ascending:false}).limit(20);if(error)throw error;renderLB(data,'battle');}
-}catch(e){localFallback();}
+else if(m==='coop'){const r=await q(db.from('coop_leaderboard').select('nick1, nick2, score, played_at').order('score',{ascending:false}).limit(20));if(r.error)throw r.error;data=r.data;}
+else{const r=await q(db.from('battle_leaderboard').select('nick, wins').order('wins',{ascending:false}).limit(20));if(r.error)throw r.error;data=r.data;}
+lbCacheWrite(m,data);
+if(lbMode===m){renderLB(data,m);if(n)n.textContent=account?'':'ГОСТЬ · РЕЗУЛЬТАТЫ НЕ В БАЗУ';}
+}catch(e){
+if(lbMode===m){if(cached){if(n)n.textContent='НЕТ СВЯЗИ · КЭШ';}else localFallback();}
+}finally{lbInflight[m]=false;}
 }
 async function subSingle(v){
 if(zen||jelly||v<=0)return;
@@ -917,8 +1052,8 @@ const name=nick(),kadRec=kad,p=getLocal('single');
 if(!p||v>p.score)setLocal('single',{name,score:v,kad:kadRec});
 if(!account)return;
 const r=await rpc('ttrizz_submit_single',{p_login:account.login,p_token:token,p_score:v,p_kad:kadRec});
-if(r.ok&&r.account){account=Object.assign({},account,r.account);applyAccountUI();}
-if(lbMode==='single')fetchLB();
+if(r.ok&&r.account){account=Object.assign({},account,r.account);cacheAccount();applyAccountUI();}
+if(lbMode==='single')fetchLB(true);
 }
 async function subCoop(v){
 if(seatCount>2)return;
@@ -927,8 +1062,8 @@ const pair=[a,b].sort((x,y)=>x.localeCompare(y,'ru'));
 const p=getLocal('coop');
 if(!p||v>p.score)setLocal('coop',{nick1:pair[0],nick2:pair[1],score:v,played_at:new Date().toISOString()});
 const r=await rpc('ttrizz_submit_coop',{p_login:account?account.login:'',p_token:token||'',p_nick1:pair[0],p_nick2:pair[1],p_score:v});
-if(r.ok&&r.account&&account){account=Object.assign({},account,r.account);applyAccountUI();}
-if(lbMode==='coop')fetchLB();
+if(r.ok&&r.account&&account){account=Object.assign({},account,r.account);cacheAccount();applyAccountUI();}
+if(lbMode==='coop')fetchLB(true);
 }
 async function subBattle(){
 if(battleWinner!==0&&battleWinner!==1)return;
@@ -937,8 +1072,8 @@ if(p&&p.nick===n)setLocal('battle',{nick:n,wins:(Number(p.wins)||0)+1});
 else if(!p)setLocal('battle',{nick:n,wins:1});
 const won=(isGuest()&&battleWinner===mySeat)||(!isGuest()&&battleWinner===0);
 const r=await rpc('ttrizz_battle_win',{p_login:(won&&account)?account.login:'',p_token:(won&&token)?token:'',p_nick:n});
-if(r.ok&&r.account&&account&&won){account=Object.assign({},account,r.account);applyAccountUI();}
-if(lbMode==='battle')fetchLB();
+if(r.ok&&r.account&&account&&won){account=Object.assign({},account,r.account);cacheAccount();applyAccountUI();}
+if(lbMode==='battle')fetchLB(true);
 }
 function layout(){
 if(isBattle()){boards=[mkBoard(BATTLE_COLS),mkBoard(BATTLE_COLS)];canvas.width=BATTLE_COLS*BLOCK*2+BATTLE_GAP;}
@@ -2323,7 +2458,7 @@ show('solo-modal',false);show('picker-modal',false);show('mp-modal',false);show(
 settingsFromGame=false;gameStarted=true;netLost=false;pendingRestart=null;
 layout();setLb(isBattle()?'battle':(isCoop()?'coop':'single'));reset();speedUI();
 requestAnimationFrame(()=>{fitBoard();draw();});
-if(account&&!zen&&!jelly){rpc('ttrizz_touch',{p_login:account.login,p_token:token}).then(r=>{if(r.ok&&r.account){account=Object.assign({},account,r.account);applyAccountUI();}});}
+if(account&&!zen&&!jelly){rpc('ttrizz_touch',{p_login:account.login,p_token:token},{tries:1}).then(r=>{if(r.ok&&r.account){account=Object.assign({},account,r.account);cacheAccount();applyAccountUI();}});}
 }
 function startSingle(){
 if(!account){
@@ -2746,26 +2881,23 @@ el.innerHTML='<svg width="96" height="88" viewBox="0 0 12 11" shape-rendering="c
 }
 (function init(){
 load();resolveQuality();updateQualityUI();
+backendReady=loadCachedBackend();
 ensureKadCard();ensureJellyCard();ensurePicker();ensurePadIcons();
 buildSpeedSection();buildPhysicsSettings();wirePhysicsSettings();
 applyUI();applyFlags();applyTrip();applyPadScale();applyBoardScale();
-buildPresets();buildUIColors();buildColors();buildAdminReset();bossSprite();
+buildPresets();buildUIColors();buildColors();buildAdminReset();buildAdminBan();bossSprite();
 syncSpeedControls();syncShakeControls();syncOpControls();syncPhysControls();speedUI();
 $('use-bg-in-board').checked=useBg;
 bgStatus();lpUI();layout();pauseBtn();modeUI();lobbyUI();bossModal();soloUI();
 setLb('single');
 if(!db)mpStatus('ОНЛАЙН НЕДОСТУПЕН. ЛОКАЛЬНЫЙ МУЛЬТИПЛЕЕР РАБОТАЕТ.','bad');
-(async()=>{
-await probeBackend();
-if(!backendReady){authStatus(db?'ВЫПОЛНИ SQL В SUPABASE (СХЕМА ЗАЩИТЫ)':'ОФФЛАЙН — БАЗА НЕДОСТУПНА','warn');}
-const ok=backendReady&&await restoreSession();
-applyAccountUI();soloUI();
-if(ok){show('auth-screen',false);show('main-menu',true);}
+const s=loadSession(),ca=loadCachedAccount();
+if(s&&ca&&ca.login===s.login){account=ca;token=s.token;applyAccountUI();show('auth-screen',false);show('main-menu',true);}
 else{setAuthMode('login');}
 fitStage('menu-stage');fitStage('auth-stage');
 const hm=location.hash.match(/room=([A-Za-z0-9]{4})/);
 if(hm&&!isOpen('auth-screen')){openMp();$('mp-tab-online').click();$('mp-code-input').value=hm[1].toUpperCase();mpStatus('КОД ПОДСТАВЛЕН — НАЖМИ «ВОЙТИ»','warn');}
-})();
+bootstrap().then(()=>{fitStage('menu-stage');fitStage('auth-stage');});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{fitStage('menu-stage');fitStage('auth-stage');fitBoard();drawNext();});
 lastTime=performance.now();
 rafId=requestAnimationFrame(loop);
